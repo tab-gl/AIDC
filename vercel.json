@@ -6,11 +6,19 @@
   "rewrites": [
     {
       "source": "/auth",
-      "destination": "/api/auth"
+      "destination": "/api/auth-proxy"
     },
     {
       "source": "/auth/:path*",
-      "destination": "/api/auth/:path*"
+      "destination": "/api/auth-proxy?__proxy_path=:path*"
+    },
+    {
+      "source": "/api",
+      "destination": "/api/proxy"
+    },
+    {
+      "source": "/api/:path*",
+      "destination": "/api/proxy?__proxy_path=:path*"
     },
     {
       "source": "/((?!api/).*)",
