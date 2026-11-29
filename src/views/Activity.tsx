@@ -67,7 +67,7 @@ export function Activity() {
       <Metric label="Logins" value={analytics?.total ?? "—"} hint="Successful sessions in the window." />
       <Metric label="Failed attempts" value={analytics?.failedAttempts ?? "—"} hint="Failed logins on your apps." />
       <Metric label="Active sessions" value={operations?.sessions?.active ?? "—"} hint="Current sessions on your apps." />
-      <Metric label="Operational apps" value={operations ? `${operations.uptime.operational}/${operations.uptime.total}` : "—"} hint="Successful check in the last 15 minutes." />
+      <Metric label="Operational apps" value={operations?.uptime ? `${operations.uptime.operational}/${operations.uptime.total}` : "—"} hint="Successful check in the last 15 minutes." />
       <Metric label="Events loaded" value={events.length} hint={eventsUnavailable && !events.length ? "Event stream unavailable." : "Most recent records."} />
     </Grid>
     <Card padding={4}><VStack gap={3}>
