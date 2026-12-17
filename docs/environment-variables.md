@@ -14,7 +14,8 @@ build-time `VITE_*` values and must never contain secrets.
 | `AIDC_OIDC_CLIENT_SECRET` | no | — | Confidential-client secret. When unset the console runs as a public client (PKCE S256, `token_endpoint_auth_method=none`), which is the deployed model. |
 | `AIDC_ISSUER` | no | `https://identity.ace-base.cc` | Ace ID issuer URL. |
 | `AIDC_SESSION_SECRET` | yes | — | ≥32 chars, used to seal the OAuth transaction cookie (AES-256-GCM). Rotate by deploying a new value; active logins stay valid. |
-| `AIDC_BIND_ADDR` | no | `0.0.0.0:8080` | Listen address. |
+| `AIDC_BIND_ADDR` | no | `0.0.0.0:8080` | Listen address. Leave unset on Reverhost/Heroku-style hosts. |
+| `PORT` | no | — | Platform-assigned port (Reverhost). When `AIDC_BIND_ADDR` is unset the backend binds `0.0.0.0:$PORT`. |
 | `AIDC_ALLOWED_ORIGINS` | no | public origin | Comma-separated extra origins allowed by CORS + CSRF. |
 | `AIDC_TRUST_PROXY` | no | `false` | Set `true` behind the Vercel proxy / Render to honour `X-Forwarded-For` for rate limiting. |
 | `AIDC_COOKIE_SECURE` | no | `true` in production | `false` for local HTTP dev. |

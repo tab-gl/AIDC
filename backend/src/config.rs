@@ -24,6 +24,31 @@ fn raw_default(name: &'static str, default: &str) -> String {
     std::env::var(name).unwrap_or_else(|_| default.to_string())
 }
 
+/// Bind-address resolution with hosting-platform portability.
+///
+/// Precedence: an explicit `AIDC_BIND_ADDR` always wins; otherwise the
+/// platform-assigned `PORT` (Reverhost and the common PaaS convention) is used
+/// on all interfaces; otherwise the documented default `0.0.0.0:8080`.
+fn resolve_bind_addr(
+    explicit: Option<String>,
+    port_env: Option<String>,
+) -> Result<SocketAddr, ConfigError> {
+    if let Some(value) = explicit {
+        return value.trim().parse::<SocketAddr>().map_err(|e| ConfigError::Invalid {
+            name: "AIDC_BIND_ADDR",
+            reason: format!("not a valid socket address: {e}"),
+        });
+    }
+    if let Some(port) = port_env {
+        let port = port.trim().parse::<u16>().map_err(|e| ConfigError::Invalid {
+            name: "PORT",
+            reason: format!("not a valid port: {e}"),
+        })?;
+        return Ok(SocketAddr::from(([0, 0, 0, 0], port)));
+    }
+    Ok(SocketAddr::from(([0, 0, 0, 0], 8080)))
+}
+
 fn parse_bool(name: &'static str, value: &str) -> Result<bool, ConfigError> {
     match value.trim().to_ascii_lowercase().as_str() {
         "1" | "true" | "yes" | "on" => Ok(true),
@@ -133,13 +158,10 @@ impl Config {
             });
         }
 
-        let bind_addr = raw_default("AIDC_BIND_ADDR", "0.0.0.0:8080")
-            .trim()
-            .parse::<SocketAddr>()
-            .map_err(|e| ConfigError::Invalid {
-                name: "AIDC_BIND_ADDR",
-                reason: format!("not a valid socket address: {e}"),
-            })?;
+        let bind_addr = resolve_bind_addr(
+            std::env::var("AIDC_BIND_ADDR").ok(),
+            std::env::var("PORT").ok(),
+        )?;
 
         let public_origin = parse_origin("AIDC_PUBLIC_ORIGIN", &raw("AIDC_PUBLIC_ORIGIN")?)?;
         let issuer = parse_issuer(&raw_default("AIDC_ISSUER", "https://identity.ace-base.cc"))?;
@@ -287,6 +309,29 @@ mod tests {
             parse_issuer("https://identity.ace-base.cc/").unwrap(),
             "https://identity.ace-base.cc"
         );
+    }
+
+    #[test]
+    fn bind_addr_precedence() {
+        use std::net::{IpAddr, Ipv4Addr};
+        // Explicit address wins over the platform port.
+        assert_eq!(
+            resolve_bind_addr(Some("127.0.0.1:9000".into()), Some("3000".into())).unwrap(),
+            SocketAddr::new(IpAddr::V4(Ipv4Addr::LOCALHOST), 9000)
+        );
+        // Platform-assigned PORT is honoured on all interfaces (Reverhost).
+        assert_eq!(
+            resolve_bind_addr(None, Some("3000".into())).unwrap(),
+            SocketAddr::from(([0, 0, 0, 0], 3000))
+        );
+        // Documented default otherwise.
+        assert_eq!(
+            resolve_bind_addr(None, None).unwrap(),
+            SocketAddr::from(([0, 0, 0, 0], 8080))
+        );
+        // Garbage is rejected loudly, never guessed.
+        assert!(resolve_bind_addr(None, Some("eighty".into())).is_err());
+        assert!(resolve_bind_addr(Some("nope".into()), None).is_err());
     }
 
     #[test]

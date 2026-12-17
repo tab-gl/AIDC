@@ -34,8 +34,9 @@ COPY --from=build /src/target/release/aidc-backend /usr/local/bin/aidc-backend
 USER aidc
 EXPOSE 8080
 
-# Liveness only; readiness (database) is /readyz.
+# The app listens on AIDC_BIND_ADDR, else 0.0.0.0:$PORT (Reverhost assigns
+# PORT), else 0.0.0.0:8080. Liveness only; readiness (database) is /readyz.
 HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
-    CMD curl -fsS http://127.0.0.1:8080/healthz || exit 1
+    CMD curl -fsS "http://127.0.0.1:${PORT:-8080}/healthz" || exit 1
 
 ENTRYPOINT ["aidc-backend"]

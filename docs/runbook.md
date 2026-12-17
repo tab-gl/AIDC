@@ -27,14 +27,14 @@
 
 ## Free-tier survivability
 
-- **Render Free spins down after ~15 minutes idle** (~50 s cold start). If the
-  console must stay warm, run a cron (e.g. GitHub Actions `schedule`, every 10
-  minutes) hitting `/healthz`.
+- **Reverhost Free sleeps after 1 h idle** (wake takes seconds). If the console
+  must stay warm around the clock, run a cron (e.g. GitHub Actions `schedule`)
+  hitting `/healthz` every 50 minutes.
 - **Supabase pauses the project after 7 days without queries.** The uptime
   probe of any registered application keeps it alive; otherwise wake it from
   the Supabase dashboard (first query after wake is slow).
-- **Egress**: backend 5 GB/month on Render Free; the dashboard's traffic is far
-  below this. Uptime probes are capped at 64 KiB per check.
+- **Egress**: Reverhost does not meter egress on the free plan's fixed limits;
+  uptime probes are still capped at 64 KiB per check.
 
 ## Rate limits
 
@@ -59,7 +59,7 @@ secrets/tokens never appear in logs. `RUST_LOG` controls verbosity.
 
 ## Incident: login loops or 401s
 
-1. Check `/readyz` and Render logs for migration errors.
+1. Check `/readyz` and `rever deployments log` for migration errors.
 2. Verify `AIDC_PUBLIC_ORIGIN` matches the browser origin exactly (scheme +
    host + port) — CSRF origin checks and the OAuth `redirect_uri` both depend
    on it.

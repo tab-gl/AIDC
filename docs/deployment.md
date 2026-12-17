@@ -1,8 +1,9 @@
 # Deployment guide
 
-Target stack: **Vercel** (frontend + same-origin proxy) + **Render Free** (Rust
-backend container) + **Supabase Free PostgreSQL** (application + identity data),
-DNS on **Cloudflare**. See `docs/free-tier.md` for the provider comparison.
+Target stack: **Vercel** (frontend + same-origin proxy) + **Reverhost Free**
+(Rust backend container, `reverhost.com`) + **Supabase Free PostgreSQL**
+(application + identity data), DNS on **Cloudflare**. See `docs/free-tier.md`
+for the provider comparison.
 
 ## 1. Database (Supabase)
 
@@ -17,28 +18,43 @@ Connection string (Settings → Database):
 - pooled (recommended): `postgres://<user>:<pass>@<region>.pooler.supabase.com:6543/postgres`
 - direct (migrations): `postgres://<user>:<pass>@<region>.pooler.supabase.com:5432/postgres`
 
-## 2. Backend (Render)
+## 2. Backend (Reverhost)
 
-1. Create a **Web Service** from this repository:
-   - Runtime: **Docker** — set the Dockerfile path to `backend/Dockerfile`
-     (context `backend/`), matching the `aidc-backend` service in `render.yaml`
-   - Instance type: **Free**
-   - Health check path: `/healthz`
-2. Environment (see `docs/environment-variables.md` for the full table):
+Reverhost (https://reverhost.com) runs one Docker container per app on its free
+plan (256 MB RAM / 0.5 CPU, sleeps after 1 h idle, custom domains + automatic
+TLS, no credit card). The app is uploaded and built from `backend/Dockerfile`
+with the `rever` CLI — the repo's `scripts/deploy-reverhost.sh` runs the whole
+flow:
+
+1. Install the CLI and log in (one-time):
+   `curl -fsSL https://reverhost.com/install.sh | sh` then `rever login`.
+2. Copy `backend/.env.example` → `backend/.env.production` (gitignored) and
+   fill in the values from `docs/environment-variables.md` — in particular:
 
    | Key | Value |
    | --- | --- |
-   | `AIDC_DATABASE_URL` | pooled Supabase URL |
+   | `AIDC_DATABASE_URL` | pooled Supabase URL (§1) |
    | `AIDC_PUBLIC_ORIGIN` | `https://console.ace-base.cc` |
    | `AIDC_OIDC_CLIENT_ID` | `aid-console` |
-   | `AIDC_ISSUER` | `https://identity.ace-base.cc` |
-   | `AIDC_SESSION_SECRET` | 32+ random chars (generate: `openssl rand -base64 48`) |
+   | `AIDC_ISSUER` | `https://identity.ace-base.cc` (default) |
+   | `AIDC_SESSION_SECRET` | 32+ random chars (`openssl rand -base64 48`) |
    | `AIDC_TRUST_PROXY` | `true` |
    | `AIDC_COOKIE_SECURE` | `true` |
 
-3. Deploy. Confirm `https://<service>.onrender.com/healthz` and `/readyz`.
+   Do **not** set `AIDC_BIND_ADDR`: Reverhost assigns `PORT` and the backend
+   listens on `0.0.0.0:$PORT` automatically.
+3. Deploy: `scripts/deploy-reverhost.sh` (or run the `rever` commands it wraps:
+   `projects create`, `build dockerfile set -f Dockerfile`, `env import`,
+   `deploy`).
+4. Optional custom domain: `REVER_DOMAIN=api.console.ace-base.cc scripts/deploy-reverhost.sh`
+   (or `rever domains add api.console.ace-base.cc`), then point DNS at the
+   record the CLI prints and `rever domains verify …`.
+5. Smoke-check `https://<app-host>/healthz` and `/readyz`, then set
+   `AIDC_BACKEND_URL` in Vercel (§3).
 
-`render.yaml` in this repo describes the same service for Blueprint deploys.
+Env values reach the container as plain runtime env and are never baked into
+the image. `rever deployments log` shows build and runtime logs; `rever start`
+wakes a sleeping app.
 
 ## 3. Frontend (Vercel)
 
@@ -47,7 +63,7 @@ The project is already deployed (`aidc` team project, production alias
 
 | Key | Value |
 | --- | --- |
-| `AIDC_BACKEND_URL` | Render backend origin (bare https origin), e.g. `https://aidc-backend.onrender.com` |
+| `AIDC_BACKEND_URL` | Reverhost app origin (bare https origin), e.g. `https://aidc-<id>.easyhost.fun` or `https://api.console.ace-base.cc` |
 | `VITE_APP_ORIGIN` | `https://console.ace-base.cc` |
 
 The serverless proxy (`api/proxy.js`, `api/auth-proxy.js`, `lib/vercel-proxy.js`)

@@ -64,6 +64,6 @@ limits, request-size caps, structured errors, pooling and graceful shutdown.
 CI (`.github/workflows/backend.yml`) runs `cargo fmt --check`, `cargo clippy
 --all-targets --all-features -- -D warnings`, the full integration suite
 against a real PostgreSQL service container, and `cargo audit`; the frontend
-checks in `validate.yml` are unchanged. Deployment targets: Render Free (Docker
-backend), Supabase Free (PostgreSQL), Vercel (frontend + same-origin proxy) —
-see `docs/deployment.md`.
+checks in `validate.yml` are unchanged. Deployment targets: Reverhost Free
+(Docker backend, `scripts/deploy-reverhost.sh`), Supabase Free (PostgreSQL),
+Vercel (frontend + same-origin proxy) — see `docs/deployment.md`.
