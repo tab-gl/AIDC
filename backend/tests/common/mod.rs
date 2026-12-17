@@ -35,70 +35,83 @@ pub struct TestApp {
 
 /// Identity table stand-ins for a scratch database. `CREATE TABLE IF NOT EXISTS`
 /// keeps this a no-op where the real identity tables already exist.
-const IDENTITY_STANDINS: &str = r#"
-CREATE TABLE IF NOT EXISTS aceid_users (
-    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-    email text NOT NULL,
-    username text NOT NULL,
-    display_name text,
-    avatar_url text,
-    email_verified boolean NOT NULL DEFAULT false,
-    frozen_at timestamptz,
-    onboarding_completed_at timestamptz,
-    created_at timestamptz NOT NULL DEFAULT now(),
-    updated_at timestamptz NOT NULL DEFAULT now()
-);
-CREATE TABLE IF NOT EXISTS aceid_clients (
-    client_id text PRIMARY KEY,
-    client_secret text,
-    name text NOT NULL,
-    logo_uri text,
-    client_uri text,
-    policy_uri text,
-    tos_uri text,
-    owner_id uuid,
-    redirect_uris text[] NOT NULL DEFAULT '{}',
-    post_logout_redirect_uris text[] NOT NULL DEFAULT '{}',
-    grant_types text[] NOT NULL DEFAULT '{authorization_code}',
-    response_types text[] NOT NULL DEFAULT '{code}',
-    scopes text[] NOT NULL DEFAULT '{openid}',
-    application_type text NOT NULL DEFAULT 'web',
-    token_endpoint_auth_method text NOT NULL DEFAULT 'client_secret_basic',
-    is_official boolean NOT NULL DEFAULT false,
-    created_at timestamptz NOT NULL DEFAULT now(),
-    updated_at timestamptz NOT NULL DEFAULT now()
-);
-CREATE TABLE IF NOT EXISTS aceid_sessions (
-    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-    user_id uuid NOT NULL,
-    token_hash text NOT NULL,
-    created_at timestamptz NOT NULL DEFAULT now(),
-    expires_at timestamptz NOT NULL,
-    last_seen_at timestamptz,
-    authenticated_at timestamptz,
-    revoked_at timestamptz,
-    ip_address text,
-    user_agent text,
-    browser_id text,
-    country text
-);
-CREATE TABLE IF NOT EXISTS aceid_consents (
-    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-    user_id uuid NOT NULL,
-    client_id text NOT NULL,
-    scopes text[] NOT NULL DEFAULT '{}',
-    created_at timestamptz NOT NULL DEFAULT now(),
-    updated_at timestamptz NOT NULL DEFAULT now()
-);
-CREATE TABLE IF NOT EXISTS aceid_auth_events (
-    id bigserial PRIMARY KEY,
-    client_id text NOT NULL,
-    user_id text,
-    event_type text NOT NULL,
-    metadata jsonb NOT NULL DEFAULT '{}'::jsonb,
-    created_at timestamptz NOT NULL DEFAULT now()
-);
-"#;
+const IDENTITY_STANDINS: &[&str] = &[
+    // Each stand-in is a guarded DO block: concurrent test processes race on
+    // first creation (`CREATE TABLE IF NOT EXISTS` still collides in pg_type),
+    // so duplicate-object errors are swallowed.
+    r#"DO $$ BEGIN
+        CREATE TABLE IF NOT EXISTS aceid_users (
+            id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+            email text NOT NULL,
+            username text NOT NULL,
+            display_name text,
+            avatar_url text,
+            email_verified boolean NOT NULL DEFAULT false,
+            frozen_at timestamptz,
+            onboarding_completed_at timestamptz,
+            created_at timestamptz NOT NULL DEFAULT now(),
+            updated_at timestamptz NOT NULL DEFAULT now()
+        );
+    EXCEPTION WHEN duplicate_table OR duplicate_object OR unique_violation THEN NULL; END $$;"#,
+    r#"DO $$ BEGIN
+        CREATE TABLE IF NOT EXISTS aceid_clients (
+            client_id text PRIMARY KEY,
+            client_secret text,
+            name text NOT NULL,
+            logo_uri text,
+            client_uri text,
+            policy_uri text,
+            tos_uri text,
+            owner_id uuid,
+            redirect_uris text[] NOT NULL DEFAULT '{}',
+            post_logout_redirect_uris text[] NOT NULL DEFAULT '{}',
+            grant_types text[] NOT NULL DEFAULT '{authorization_code}',
+            response_types text[] NOT NULL DEFAULT '{code}',
+            scopes text[] NOT NULL DEFAULT '{openid}',
+            application_type text NOT NULL DEFAULT 'web',
+            token_endpoint_auth_method text NOT NULL DEFAULT 'client_secret_basic',
+            is_official boolean NOT NULL DEFAULT false,
+            created_at timestamptz NOT NULL DEFAULT now(),
+            updated_at timestamptz NOT NULL DEFAULT now()
+        );
+    EXCEPTION WHEN duplicate_table OR duplicate_object OR unique_violation THEN NULL; END $$;"#,
+    r#"DO $$ BEGIN
+        CREATE TABLE IF NOT EXISTS aceid_sessions (
+            id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+            user_id uuid NOT NULL,
+            token_hash text NOT NULL,
+            created_at timestamptz NOT NULL DEFAULT now(),
+            expires_at timestamptz NOT NULL,
+            last_seen_at timestamptz,
+            authenticated_at timestamptz,
+            revoked_at timestamptz,
+            ip_address text,
+            user_agent text,
+            browser_id text,
+            country text
+        );
+    EXCEPTION WHEN duplicate_table OR duplicate_object OR unique_violation THEN NULL; END $$;"#,
+    r#"DO $$ BEGIN
+        CREATE TABLE IF NOT EXISTS aceid_consents (
+            id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+            user_id uuid NOT NULL,
+            client_id text NOT NULL,
+            scopes text[] NOT NULL DEFAULT '{}',
+            created_at timestamptz NOT NULL DEFAULT now(),
+            updated_at timestamptz NOT NULL DEFAULT now()
+        );
+    EXCEPTION WHEN duplicate_table OR duplicate_object OR unique_violation THEN NULL; END $$;"#,
+    r#"DO $$ BEGIN
+        CREATE TABLE IF NOT EXISTS aceid_auth_events (
+            id bigserial PRIMARY KEY,
+            client_id text NOT NULL,
+            user_id text,
+            event_type text NOT NULL,
+            metadata jsonb NOT NULL DEFAULT '{}'::jsonb,
+            created_at timestamptz NOT NULL DEFAULT now()
+        );
+    EXCEPTION WHEN duplicate_table OR duplicate_object OR unique_violation THEN NULL; END $$;"#,
+];
 
 pub fn test_database_url() -> String {
     std::env::var("AIDC_TEST_DATABASE_URL").unwrap_or_else(|_| {
@@ -134,14 +147,11 @@ pub async fn setup_with_issuer(issuer: &str) -> TestApp {
     let database_url = test_database_url();
     let pool = aidc_backend::database::build_pool(&database_url).expect("test database pool");
 
-    for stmt in IDENTITY_STANDINS.split(';') {
-        let stmt = stmt.trim();
-        if !stmt.is_empty() {
-            sqlx::query(stmt)
-                .execute(&pool)
-                .await
-                .expect("identity stand-in DDL");
-        }
+    for stmt in IDENTITY_STANDINS {
+        sqlx::query(stmt)
+            .execute(&pool)
+            .await
+            .expect("identity stand-in DDL");
     }
     assert_scratch_database(&pool).await;
     aidc_backend::database::run_migrations(&pool)
@@ -277,7 +287,7 @@ pub async fn get_unauthed(app: &Router, path: &str) -> TestResponse {
 }
 
 fn mutation(
-    app: &Router,
+    _app: &Router,
     user: &TestUser,
     method: Method,
     path: &str,

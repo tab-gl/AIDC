@@ -54,7 +54,7 @@ async fn uptime_reports_aggregate_probe_history() {
     let pct = report["summary"]["uptime_percent"].as_f64().unwrap();
     assert!((pct - 66.67).abs() < 0.01, "got {pct}");
     assert!(report["latest"]["success"] == json!(false));
-    assert!(report["daily"].as_array().unwrap().len() >= 1);
+    assert!(!report["daily"].as_array().unwrap().is_empty());
 
     // The human activity feed excludes probe noise.
     let response = common::get(

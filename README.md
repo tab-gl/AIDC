@@ -38,3 +38,32 @@ Run the unit and DOM tests with `npm test` (they cover the icon mapping, the gli
 - The frontend proxy is not usable until AIDC_BACKEND_URL points to a live backend. Never put backend secrets in VITE_* variables.
 
 The proxy forwards API/auth methods, query strings, CSRF headers, redirects, and Set-Cookie headers. It refuses scheme-relative paths so a crafted request cannot turn the proxy into a request to another host, and it applies a timeout and `Cache-Control: no-store` to API responses. `server.mjs` (the standalone Node deployment) resolves static files by relative containment rather than a string prefix, so `dist-evil` or encoded `..` segments cannot escape the bundle, and it serves only GET/HEAD with a strict CSP, HSTS behind HTTPS, frame denial, `nosniff` and a restrictive permissions policy. The same headers are configured for Vercel in `vercel.json`; the CSP allows same-origin scripts and styles, the self-hosted fonts, HTTPS avatar images and same-origin/HTTPS API connections. Backend deployment and database changes are separate from this frontend project.
+
+## Backend (Rust)
+
+The console is now backed by a self-contained Rust service in [`backend/`](backend/):
+Axum + Tokio + SQLx + Tower(-HTTP) on PostgreSQL, with real Ace ID OIDC
+(authorization-code flow + PKCE S256 via the official `ace-id` crate, sealed
+transaction cookie, RS256 ID-token verification, session rotation, CSRF
+double-submit). It implements the exact API contract this frontend consumes —
+`/api/me`, `/auth/login`, `/auth/logout`, applications CRUD + activity,
+redirect URIs, sessions, uptime + check, scopes, credentials
+(list/rotate/revoke), branding, global activity, analytics, `/integration/discovery`,
+`/users/search`, `/api/health` — with SSRF-safe uptime probes, per-IP rate
+limits, request-size caps, structured errors, pooling and graceful shutdown.
+
+- Local development and tests: [`backend/README.md`](backend/README.md)
+- Architecture and deployment: [`docs/architecture.md`](docs/architecture.md),
+  [`docs/deployment.md`](docs/deployment.md)
+- Environment reference: [`docs/environment-variables.md`](docs/environment-variables.md)
+- Free-tier comparison and limits: [`docs/free-tier.md`](docs/free-tier.md)
+- Security/threat model: [`docs/security.md`](docs/security.md)
+- Operations runbook: [`docs/runbook.md`](docs/runbook.md)
+- Known blockers: [`docs/blockers.md`](docs/blockers.md)
+
+CI (`.github/workflows/backend.yml`) runs `cargo fmt --check`, `cargo clippy
+--all-targets --all-features -- -D warnings`, the full integration suite
+against a real PostgreSQL service container, and `cargo audit`; the frontend
+checks in `validate.yml` are unchanged. Deployment targets: Render Free (Docker
+backend), Supabase Free (PostgreSQL), Vercel (frontend + same-origin proxy) —
+see `docs/deployment.md`.

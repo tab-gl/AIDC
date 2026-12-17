@@ -47,11 +47,12 @@ The project is already deployed (`aidc` team project, production alias
 
 | Key | Value |
 | --- | --- |
-| `API_PROXY_TARGET` | Render backend origin, e.g. `https://aidc-backend.onrender.com` |
+| `AIDC_BACKEND_URL` | Render backend origin (bare https origin), e.g. `https://aidc-backend.onrender.com` |
 | `VITE_APP_ORIGIN` | `https://console.ace-base.cc` |
 
-The serverless proxy (`api/proxy.js`, `api/auth-proxy.js`) forwards `/api/*` and
-`/auth/*` to the backend, passing `X-Forwarded-For`; cookies stay first-party.
+The serverless proxy (`api/proxy.js`, `api/auth-proxy.js`, `lib/vercel-proxy.js`)
+forwards `/api/*` and `/auth/*` to `AIDC_BACKEND_URL`, passing
+`X-Forwarded-For`; cookies stay first-party.
 
 ## 4. DNS (Cloudflare)
 

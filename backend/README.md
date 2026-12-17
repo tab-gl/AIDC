@@ -28,15 +28,17 @@ docker run --rm -p 5432:5432 -e POSTGRES_PASSWORD=aidc -e POSTGRES_DB=aidc_dev p
 # 2. Environment
 cp backend/.env.example backend/.env    # edit AIDC_DATABASE_URL etc.
 
-# 3. Run (migrations apply on startup)
-cd backend && cargo run
+# 3. Run (migrations apply on startup); the Vite dev server proxies /api and
+#    /auth to :3000, so bind there for local development
+cd backend && AIDC_BIND_ADDR=127.0.0.1:3000 cargo run
 
-# 4. Frontend (separate terminal, proxies /api and /auth to :8080)
+# 4. Frontend (separate terminal)
 npm install && npm run dev
 ```
 
 The console supports plain-http loopback development: set
-`AIDC_PUBLIC_ORIGIN=http://localhost:5173`, `AIDC_COOKIE_SECURE=false`.
+`AIDC_PUBLIC_ORIGIN=http://localhost:5173`, `AIDC_COOKIE_SECURE=false`,
+`AIDC_BIND_ADDR=127.0.0.1:3000`.
 
 ## Tests
 
