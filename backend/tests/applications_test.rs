@@ -8,7 +8,7 @@ use serde_json::json;
 #[tokio::test]
 async fn application_lifecycle_and_subresources() {
     let t = common::setup().await;
-    let user = common::make_user(&t, &common::unique("dev") + "@example.test").await;
+    let user = common::make_user(&t, &format!("{}@example.test", common::unique("dev"))).await;
 
     // Create.
     let app = common::create_app(&t, &user, "Lifecycle App").await;
@@ -277,7 +277,7 @@ async fn application_lifecycle_and_subresources() {
 #[tokio::test]
 async fn create_validates_input_and_enforces_the_application_limit() {
     let t = common::setup().await;
-    let user = common::make_user(&t, &common::unique("dev") + "@example.test").await;
+    let user = common::make_user(&t, &format!("{}@example.test", common::unique("dev"))).await;
 
     let response = common::post(&t.app, &user, "/api/applications", json!({"name": "   "})).await;
     common::assert_status(&response, StatusCode::BAD_REQUEST);
@@ -327,7 +327,7 @@ async fn create_validates_input_and_enforces_the_application_limit() {
 #[tokio::test]
 async fn redirect_uri_validation_is_enforced_server_side() {
     let t = common::setup().await;
-    let user = common::make_user(&t, &common::unique("dev") + "@example.test").await;
+    let user = common::make_user(&t, &format!("{}@example.test", common::unique("dev"))).await;
     let app = common::create_app(&t, &user, "Redirect Rules").await;
     let app_id = app["id"].as_str().unwrap();
 

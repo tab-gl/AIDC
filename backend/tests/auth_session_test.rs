@@ -15,7 +15,7 @@ async fn me_requires_a_session_and_returns_the_developer() {
     common::assert_status(&anonymous, StatusCode::UNAUTHORIZED);
     assert_eq!(anonymous.body["code"], "AUTH_REQUIRED");
 
-    let user = common::make_user(&t, &common::unique("dev") + "@example.test").await;
+    let user = common::make_user(&t, &format!("{}@example.test", common::unique("dev"))).await;
     let response = common::get(&t.app, &user, "/api/me").await;
     common::assert_status(&response, StatusCode::OK);
     assert_eq!(response.body["user"]["id"], json!(user.id));
@@ -25,7 +25,7 @@ async fn me_requires_a_session_and_returns_the_developer() {
 #[tokio::test]
 async fn session_lookup_rejects_forged_and_revoked_tokens() {
     let t = common::setup().await;
-    let user = common::make_user(&t, &common::unique("dev") + "@example.test").await;
+    let user = common::make_user(&t, &format!("{}@example.test", common::unique("dev"))).await;
 
     assert!(lookup_session(&t.pool, &user.session_token)
         .await
@@ -65,7 +65,7 @@ async fn session_lookup_rejects_forged_and_revoked_tokens() {
 #[tokio::test]
 async fn mutations_require_a_valid_csrf_token() {
     let t = common::setup().await;
-    let user = common::make_user(&t, &common::unique("dev") + "@example.test").await;
+    let user = common::make_user(&t, &format!("{}@example.test", common::unique("dev"))).await;
     let cookie = format!(
         "aidc_session={}; aidc_csrf={}",
         user.session_token, user.csrf_token
@@ -139,7 +139,7 @@ async fn mutations_require_a_valid_csrf_token() {
 #[tokio::test]
 async fn logout_is_idempotent_and_clears_cookies() {
     let t = common::setup().await;
-    let user = common::make_user(&t, &common::unique("dev") + "@example.test").await;
+    let user = common::make_user(&t, &format!("{}@example.test", common::unique("dev"))).await;
 
     // First logout invalidates the session.
     let response = common::post_raw(

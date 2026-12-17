@@ -8,7 +8,7 @@ use serde_json::json;
 #[tokio::test]
 async fn login_analytics_bucket_by_day_and_classify_events() {
     let t = common::setup().await;
-    let user = common::make_user(&t, &common::unique("dev") + "@example.test").await;
+    let user = common::make_user(&t, &format!("{}@example.test", common::unique("dev"))).await;
     let app = common::create_app(&t, &user, "Analytics App").await;
     let client_id = app["client_id"].as_str().unwrap();
 
@@ -64,7 +64,7 @@ async fn login_analytics_bucket_by_day_and_classify_events() {
 #[tokio::test]
 async fn operations_analytics_report_sessions_and_application_health() {
     let t = common::setup().await;
-    let user = common::make_user(&t, &common::unique("dev") + "@example.test").await;
+    let user = common::make_user(&t, &format!("{}@example.test", common::unique("dev"))).await;
     let app = common::create_app(&t, &user, "Ops App").await;
     let app_id = app["id"].as_str().unwrap();
     let client_id = app["client_id"].as_str().unwrap();

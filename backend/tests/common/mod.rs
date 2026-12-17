@@ -15,7 +15,7 @@
 use std::sync::Arc;
 
 use axum::body::Body;
-use axum::http::{header, HeaderValue, Method, Request, StatusCode};
+use axum::http::{header, Method, Request, StatusCode};
 use axum::response::Response;
 use axum::Router;
 use http_body_util::BodyExt;
@@ -132,7 +132,8 @@ pub async fn setup() -> TestApp {
 /// provider-contract suite, which talks to the real deployment.
 pub async fn setup_with_issuer(issuer: &str) -> TestApp {
     let database_url = test_database_url();
-    let pool = aidc_backend::database::build_pool(&database_url);
+    let pool = aidc_backend::database::build_pool(&database_url)
+        .expect("test database pool");
 
     for stmt in IDENTITY_STANDINS.split(';') {
         let stmt = stmt.trim();

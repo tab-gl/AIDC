@@ -292,7 +292,7 @@ mod tests {
     #[test]
     fn parse_bool_accepts_documented_spellings() {
         assert!(parse_bool("X", "true").unwrap());
-        assert!(parse_bool("X", "0").unwrap() == false);
+        assert!(!parse_bool("X", "0").unwrap());
         assert!(parse_bool("X", "maybe").is_err());
     }
 }

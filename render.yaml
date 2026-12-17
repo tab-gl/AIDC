@@ -1,4 +1,35 @@
 services:
+  # ---------------------------------------------------------------------
+  # Backend API (Rust). Deploy target: Render Free web service (Docker).
+  # Secrets (AIDC_DATABASE_URL, AIDC_SESSION_SECRET, …) are set in the
+  # dashboard with sync: false — never committed.
+  # ---------------------------------------------------------------------
+  - type: web
+    runtime: docker
+    name: aidc-backend
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    plan: free
+    healthCheckPath: /healthz
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: AIDC_DATABASE_URL
+        sync: false
+      - key: AIDC_PUBLIC_ORIGIN
+        value: https://console.ace-base.cc
+      - key: AIDC_OIDC_CLIENT_ID
+        value: aid-console
+      - key: AIDC_ISSUER
+        value: https://identity.ace-base.cc
+      - key: AIDC_SESSION_SECRET
+        sync: false
+      - key: AIDC_TRUST_PROXY
+        value: "true"
+      - key: AIDC_COOKIE_SECURE
+        value: "true"
+  # ---------------------------------------------------------------------
+  # Static console site (existing Render static service — unchanged).
+  # ---------------------------------------------------------------------
   - type: web
     runtime: static
     name: AIDC

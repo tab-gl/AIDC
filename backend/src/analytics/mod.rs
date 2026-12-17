@@ -8,6 +8,23 @@
 //!   uptime probe history in `application_activity`.
 
 use serde_json::Value;
+
+/// Row shapes for analytics aggregations (kept as aliases for readability).
+type AuthEventRow = (
+    String,
+    Option<String>,
+    String,
+    Value,
+    chrono::DateTime<chrono::Utc>,
+);
+type ApplicationUptimeRow = (
+    String,
+    String,
+    i64,
+    i64,
+    Option<chrono::DateTime<chrono::Utc>>,
+    bool,
+);
 use sqlx::PgPool;
 
 use crate::activity::UPTIME_EVENT_TYPE;
@@ -76,13 +93,7 @@ pub async fn login_analytics(
     owner_id: &str,
     days: i32,
 ) -> Result<LoginAnalytics, ApiError> {
-    let rows: Vec<(
-        String,
-        Option<String>,
-        String,
-        Value,
-        chrono::DateTime<chrono::Utc>,
-    )> = sqlx::query_as(
+    let rows: Vec<AuthEventRow> = sqlx::query_as(
         r#"
         SELECT e.client_id, e.user_id, e.event_type, e.metadata, e.created_at
         FROM aceid_auth_events e
@@ -221,7 +232,7 @@ pub async fn operations_analytics(
     let recent: Vec<SessionRecord> = session_rows.into_iter().take(5).map(map_session).collect();
 
     // Uptime per application from probe history inside the window.
-    let app_rows: Vec<(String, String, i64, i64, Option<chrono::DateTime<chrono::Utc>>, bool)> =
+    let app_rows: Vec<ApplicationUptimeRow> =
         sqlx::query_as(
             r#"
             SELECT a.id::text, a.name,

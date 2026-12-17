@@ -9,7 +9,7 @@ use serde_json::json;
 #[tokio::test]
 async fn uptime_reports_aggregate_probe_history() {
     let t = common::setup().await;
-    let user = common::make_user(&t, &common::unique("dev") + "@example.test").await;
+    let user = common::make_user(&t, &format!("{}@example.test", common::unique("dev"))).await;
     let app = common::create_app(&t, &user, "Uptime App").await;
     let app_id = app["id"].as_str().unwrap();
 
@@ -101,7 +101,7 @@ async fn uptime_reports_aggregate_probe_history() {
 #[tokio::test]
 async fn uptime_checks_reject_ssrf_targets() {
     let t = common::setup().await;
-    let user = common::make_user(&t, &common::unique("dev") + "@example.test").await;
+    let user = common::make_user(&t, &format!("{}@example.test", common::unique("dev"))).await;
 
     // Applications whose origin points inside the network are rejected at probe time.
     for origin in [
@@ -138,7 +138,7 @@ async fn uptime_checks_reject_ssrf_targets() {
 #[tokio::test]
 async fn uptime_check_without_origin_reports_no_check() {
     let t = common::setup().await;
-    let user = common::make_user(&t, &common::unique("dev") + "@example.test").await;
+    let user = common::make_user(&t, &format!("{}@example.test", common::unique("dev"))).await;
     let app = common::create_app(&t, &user, "No Origin App").await;
     let app_id = app["id"].as_str().unwrap();
     // create_app sets an origin; clear it.
@@ -164,7 +164,7 @@ async fn uptime_check_without_origin_reports_no_check() {
 #[tokio::test]
 async fn sessions_endpoint_filters_by_status() {
     let t = common::setup().await;
-    let user = common::make_user(&t, &common::unique("dev") + "@example.test").await;
+    let user = common::make_user(&t, &format!("{}@example.test", common::unique("dev"))).await;
     let app = common::create_app(&t, &user, "Sessions App").await;
     let app_id = app["id"].as_str().unwrap();
     let client_id = app["client_id"].as_str().unwrap();

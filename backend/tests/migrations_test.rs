@@ -60,7 +60,7 @@ async fn row_level_security_is_enabled_without_policies() {
 #[tokio::test]
 async fn ownership_constraints_are_enforced() {
     let t = common::setup().await;
-    let owner = common::seed_user(&t.pool, &common::unique("owner") + "@example.test").await;
+    let owner = common::seed_user(&t.pool, &format!("{}@example.test", common::unique("owner"))).await;
 
     // Inserting an application with a dangling client reference must fail.
     let result = sqlx::query(

@@ -263,7 +263,6 @@ pub async fn callback(
 struct DeveloperProfile {
     email: Option<String>,
     name: Option<String>,
-    avatar_url: Option<String>,
 }
 
 async fn load_developer(
@@ -275,25 +274,16 @@ async fn load_developer(
     if uuid::Uuid::parse_str(developer_id).is_err() {
         return Ok(None);
     }
-    let row = sqlx::query_as::<
-        _,
-        (
-            Option<String>,
-            Option<String>,
-            Option<String>,
-            Option<String>,
-        ),
-    >(
-        "SELECT email, username, display_name, avatar_url FROM aceid_users WHERE id = $1::uuid",
+    let row = sqlx::query_as::<_, (Option<String>, Option<String>, Option<String>)>(
+        "SELECT email, username, display_name FROM aceid_users WHERE id = $1::uuid",
     )
     .bind(developer_id)
     .fetch_optional(&state.pool)
     .await?;
     Ok(row.map(
-        |(email, username, display_name, avatar_url)| DeveloperProfile {
+        |(email, username, display_name)| DeveloperProfile {
             email,
             name: display_name.or(username),
-            avatar_url,
         },
     ))
 }

@@ -9,8 +9,8 @@ use serde_json::json;
 #[tokio::test]
 async fn cross_tenant_access_is_denied_everywhere() {
     let t = common::setup().await;
-    let alice = common::make_user(&t, &common::unique("alice") + "@example.test").await;
-    let mallory = common::make_user(&t, &common::unique("mallory") + "@example.test").await;
+    let alice = common::make_user(&t, &format!("{}@example.test", common::unique("alice"))).await;
+    let mallory = common::make_user(&t, &format!("{}@example.test", common::unique("mallory"))).await;
 
     let app = common::create_app(&t, &alice, "Alice Private App").await;
     let app_id = app["id"].as_str().unwrap().to_string();
@@ -86,8 +86,8 @@ async fn cross_tenant_access_is_denied_everywhere() {
 #[tokio::test]
 async fn feeds_and_searches_are_owner_scoped() {
     let t = common::setup().await;
-    let alice = common::make_user(&t, &common::unique("alice") + "@example.test").await;
-    let mallory = common::make_user(&t, &common::unique("mallory") + "@example.test").await;
+    let alice = common::make_user(&t, &format!("{}@example.test", common::unique("alice"))).await;
+    let mallory = common::make_user(&t, &format!("{}@example.test", common::unique("mallory"))).await;
 
     common::create_app(&t, &alice, "Alice Scopes App").await;
 
@@ -189,8 +189,8 @@ async fn feeds_and_searches_are_owner_scoped() {
 #[tokio::test]
 async fn auth_events_are_bucketed_per_owner() {
     let t = common::setup().await;
-    let alice = common::make_user(&t, &common::unique("alice") + "@example.test").await;
-    let mallory = common::make_user(&t, &common::unique("mallory") + "@example.test").await;
+    let alice = common::make_user(&t, &format!("{}@example.test", common::unique("alice"))).await;
+    let mallory = common::make_user(&t, &format!("{}@example.test", common::unique("mallory"))).await;
 
     let alice_app = common::create_app(&t, &alice, "Alice Events App").await;
     let mallory_app = common::create_app(&t, &mallory, "Mallory Events App").await;
