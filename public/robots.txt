@@ -1,0 +1,5 @@
+# AIDC is a sign-in-gated developer console. The shell is public; API and auth proxy routes are not for crawlers.
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /auth/
