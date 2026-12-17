@@ -16,12 +16,16 @@ RUN apt-get update \
 COPY Cargo.toml rust-toolchain.toml ./
 COPY Cargo.lock* ./
 COPY migrations ./migrations
-RUN mkdir src && echo "fn main() {}" > src/main.rs \
-    && cargo build --release --locked || true \
-    && rm -rf src
+RUN mkdir -p src \
+    && touch src/lib.rs \
+    && printf 'fn main() {}\\n' > src/main.rs \
+    && cargo build --release --locked
+
+# Keep warmed dependency artifacts, but discard dummy package targets.
+RUN rm -rf src
 
 COPY src ./src
-RUN touch src/main.rs && cargo build --release --locked
+RUN cargo build --release --locked
 
 FROM debian:bookworm-slim
 RUN apt-get update \
