@@ -249,8 +249,8 @@ fn parse_application_row(row: ApplicationRow) -> Application {
         name: row.1,
         description: row.2,
         client_id: Some(row.3),
-        origin_url: row.4,
-        application_type: Some(row.5),
+        application_type: Some(row.4),
+        origin_url: row.5,
         status: Some(row.6),
         created_at: row.7,
         updated_at: row.8,
@@ -769,7 +769,7 @@ pub(crate) async fn branding_display_name(
     .bind(app_id)
     .fetch_optional(&mut **tx)
     .await?;
-    Ok(row.flatten().and_then(|r| r.0))
+    Ok(row.and_then(|r| r.0))
 }
 
 async fn redirect_uris_sorted(pool: &PgPool, app_id: &str) -> Result<Vec<RedirectUri>, ApiError> {

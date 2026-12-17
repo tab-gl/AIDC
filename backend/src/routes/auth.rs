@@ -69,12 +69,12 @@ pub async fn login(
     State(state): State<SharedState>,
     Query(params): Query<std::collections::HashMap<String, String>>,
     headers: HeaderMap,
-    connect: Option<ConnectInfo<std::net::SocketAddr>>,
+    connect: Option<Extension<ConnectInfo<std::net::SocketAddr>>>,
 ) -> Response {
     if let Err(err) = rate_limit(
         &state,
         &headers,
-        connect.map(|c| c.0),
+        connect.map(|Extension(c)| c.0),
         rate_limit::AUTH,
         "auth",
     ) {
@@ -137,12 +137,12 @@ pub async fn callback(
     State(state): State<SharedState>,
     Query(params): Query<std::collections::HashMap<String, String>>,
     headers: HeaderMap,
-    connect: Option<ConnectInfo<std::net::SocketAddr>>,
+    connect: Option<Extension<ConnectInfo<std::net::SocketAddr>>>,
 ) -> Response {
     if let Err(err) = rate_limit(
         &state,
         &headers,
-        connect.map(|c| c.0),
+        connect.map(|Extension(c)| c.0),
         rate_limit::AUTH,
         "auth",
     ) {

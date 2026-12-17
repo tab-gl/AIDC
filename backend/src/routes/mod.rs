@@ -164,7 +164,10 @@ pub fn router(state: SharedState) -> Router {
                 // nets below wrap the handlers.
                 .layer(TraceLayer::new_for_http())
                 .layer(cors)
-                .layer(TimeoutLayer::new(Duration::from_secs(30)))
+                .layer(TimeoutLayer::with_status_code(
+                    axum::http::StatusCode::REQUEST_TIMEOUT,
+                    Duration::from_secs(30),
+                ))
                 .layer(CatchPanicLayer::new())
                 .layer(SetRequestIdLayer::new(
                     request_id_header.clone(),

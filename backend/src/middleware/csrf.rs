@@ -5,7 +5,8 @@ use axum::http::Method;
 use axum::middleware::Next;
 use axum::response::{IntoResponse, Response};
 
-use crate::auth::csrf::{origin_allowed, verify_double_submit, CSRF_COOKIE};
+use crate::auth::csrf::{origin_allowed, verify_double_submit};
+use crate::auth::session::CSRF_COOKIE;
 use crate::error::ApiError;
 use crate::middleware::auth::AuthContext;
 use crate::state::SharedState;

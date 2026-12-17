@@ -2,8 +2,6 @@
 //! frontend exactly; the console UI is the contract owner and nothing here may drift
 //! from it.
 
-use std::collections::HashMap;
-
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 

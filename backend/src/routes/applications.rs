@@ -223,10 +223,10 @@ pub async fn check_uptime(
     State(state): State<SharedState>,
     Extension(ctx): Extension<AuthContext>,
     headers: HeaderMap,
-    connect: Option<ConnectInfo<std::net::SocketAddr>>,
+    connect: Option<Extension<ConnectInfo<std::net::SocketAddr>>>,
     Path(id): Path<String>,
 ) -> Response {
-    let ip = client_ip(&headers, connect.map(|c| c.0), state.config.trust_proxy);
+    let ip = client_ip(&headers, connect.map(|Extension(c)| c.0), state.config.trust_proxy);
     let key = format!("uptime:{}:{}", owner(&ctx), ip);
     let policy = Policy {
         capacity: 3.0,

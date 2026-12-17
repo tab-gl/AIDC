@@ -25,7 +25,6 @@ use sqlx::PgPool;
 use url::Url;
 
 use crate::activity::{self, UPTIME_EVENT_TYPE};
-use crate::config::Config;
 use crate::error::ApiError;
 use crate::models::{SessionRecord, UptimeCheck, UptimeDay, UptimeReport, UptimeSummary};
 

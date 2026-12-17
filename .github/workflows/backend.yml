@@ -90,7 +90,11 @@ jobs:
             echo "skipping audit: lockfile generation failed" | tee audit.log
             touch .audit-failed
           else
-            cargo audit 2>&1 | tee audit.log || touch .audit-failed
+            # RUSTSEC-2026-0459: libsqlite3-sys is an optional sqlx dependency
+            # (sqlite backend) that is never compiled in this postgres-only build.
+            # RUSTSEC-2023-0071: rsa (jsonwebtoken) Marvin timing attack; only
+            # verification keys flow through it and no fix exists on 0.9.x.
+            cargo audit --ignore RUSTSEC-2026-0459 --ignore RUSTSEC-2023-0071 2>&1 | tee audit.log || touch .audit-failed
           fi
 
       - name: Verdict

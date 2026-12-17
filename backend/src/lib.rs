@@ -39,7 +39,7 @@ use crate::state::{AppState, SharedState};
 
 /// Build the application: configuration in, ready-to-serve router out.
 pub async fn build_app(config: Config) -> Result<(Router, SharedState), error::ApiError> {
-    let pool = database::build_pool(&config.database_url);
+    let pool = database::build_pool(&config.database_url)?;
     database::run_migrations(&pool).await?;
     let state: SharedState = Arc::new(AppState::new(config, pool));
     Ok((routes::router(state.clone()), state))
