@@ -12,7 +12,11 @@ use crate::state::SharedState;
 
 /// Rejects state-changing requests that lack a valid double-submit CSRF token or
 /// arrive from a disallowed `Origin`. Safe methods pass through untouched.
-pub async fn csrf_guard(State(state): State<SharedState>, request: Request, next: Next) -> Response {
+pub async fn csrf_guard(
+    State(state): State<SharedState>,
+    request: Request,
+    next: Next,
+) -> Response {
     let method = request.method().clone();
     if matches!(method, Method::GET | Method::HEAD | Method::OPTIONS) {
         return next.run(request).await;

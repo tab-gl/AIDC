@@ -13,10 +13,7 @@ pub enum ConfigError {
     #[error("missing required environment variable {0}")]
     Missing(&'static str),
     #[error("invalid value for {name}: {reason}")]
-    Invalid {
-        name: &'static str,
-        reason: String,
-    },
+    Invalid { name: &'static str, reason: String },
 }
 
 fn raw(name: &'static str) -> Result<String, ConfigError> {
@@ -180,9 +177,14 @@ impl Config {
         }
         let allowed_origins: Vec<String> = allowed.into_iter().collect();
 
-        let trust_proxy = parse_bool("AIDC_TRUST_PROXY", &raw_default("AIDC_TRUST_PROXY", "false"))?;
-        let cookie_secure =
-            parse_bool("AIDC_COOKIE_SECURE", &raw_default("AIDC_COOKIE_SECURE", "true"))?;
+        let trust_proxy = parse_bool(
+            "AIDC_TRUST_PROXY",
+            &raw_default("AIDC_TRUST_PROXY", "false"),
+        )?;
+        let cookie_secure = parse_bool(
+            "AIDC_COOKIE_SECURE",
+            &raw_default("AIDC_COOKIE_SECURE", "true"),
+        )?;
 
         let session_ttl_hours = raw_default("AIDC_SESSION_TTL_HOURS", "168")
             .trim()
@@ -247,10 +249,13 @@ impl Config {
 
 fn parse_u32(name: &'static str, default: u32, min: u32, max: u32) -> Result<u32, ConfigError> {
     let value = raw_default(name, &default.to_string());
-    let parsed = value.trim().parse::<u32>().map_err(|e| ConfigError::Invalid {
-        name,
-        reason: format!("expected an integer: {e}"),
-    })?;
+    let parsed = value
+        .trim()
+        .parse::<u32>()
+        .map_err(|e| ConfigError::Invalid {
+            name,
+            reason: format!("expected an integer: {e}"),
+        })?;
     if parsed < min || parsed > max {
         return Err(ConfigError::Invalid {
             name,

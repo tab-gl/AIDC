@@ -41,7 +41,10 @@ pub enum LoginOutcome {
 /// 3. Failure keywords (`fail`, `error`, `denied`, `reject`, `invalid`, `blocked`)
 ///    mark failures; everything else in the family counts as a success.
 pub fn classify_auth_event(event_type: &str, metadata: Option<&Value>) -> LoginOutcome {
-    if let Some(success) = metadata.and_then(|m| m.get("success")).and_then(Value::as_bool) {
+    if let Some(success) = metadata
+        .and_then(|m| m.get("success"))
+        .and_then(Value::as_bool)
+    {
         return if success {
             LoginOutcome::Success
         } else {
@@ -73,7 +76,13 @@ pub async fn login_analytics(
     owner_id: &str,
     days: i32,
 ) -> Result<LoginAnalytics, ApiError> {
-    let rows: Vec<(String, Option<String>, String, Value, chrono::DateTime<chrono::Utc>)> = sqlx::query_as(
+    let rows: Vec<(
+        String,
+        Option<String>,
+        String,
+        Value,
+        chrono::DateTime<chrono::Utc>,
+    )> = sqlx::query_as(
         r#"
         SELECT e.client_id, e.user_id, e.event_type, e.metadata, e.created_at
         FROM aceid_auth_events e
@@ -88,7 +97,8 @@ pub async fn login_analytics(
     .await?;
 
     use std::collections::BTreeMap;
-    let mut per_day: BTreeMap<String, (i64, i64, std::collections::BTreeSet<String>)> = BTreeMap::new();
+    let mut per_day: BTreeMap<String, (i64, i64, std::collections::BTreeSet<String>)> =
+        BTreeMap::new();
     let (mut total, mut failed) = (0i64, 0i64);
     let mut users_all: std::collections::BTreeSet<String> = std::collections::BTreeSet::new();
 
@@ -115,12 +125,14 @@ pub async fn login_analytics(
 
     let items = per_day
         .into_iter()
-        .map(|(date, (count, failed_attempts, users))| LoginAnalyticsItem {
-            date,
-            count,
-            unique_users: users.len() as i64,
-            failed_attempts,
-        })
+        .map(
+            |(date, (count, failed_attempts, users))| LoginAnalyticsItem {
+                date,
+                count,
+                unique_users: users.len() as i64,
+                failed_attempts,
+            },
+        )
         .collect();
 
     Ok(LoginAnalytics {
@@ -206,11 +218,7 @@ pub async fn operations_analytics(
     .await?;
 
     let active = session_rows.len() as i64;
-    let recent: Vec<SessionRecord> = session_rows
-        .into_iter()
-        .take(5)
-        .map(map_session)
-        .collect();
+    let recent: Vec<SessionRecord> = session_rows.into_iter().take(5).map(map_session).collect();
 
     // Uptime per application from probe history inside the window.
     let app_rows: Vec<(String, String, i64, i64, Option<chrono::DateTime<chrono::Utc>>, bool)> =
@@ -295,12 +303,30 @@ mod tests {
             classify_auth_event("login.failed", Some(&json!({"success": true}))),
             LoginOutcome::Success
         );
-        assert_eq!(classify_auth_event("login.success", None), LoginOutcome::Success);
-        assert_eq!(classify_auth_event("login.failed", None), LoginOutcome::Failure);
-        assert_eq!(classify_auth_event("signin.blocked", None), LoginOutcome::Failure);
-        assert_eq!(classify_auth_event("token.issued", None), LoginOutcome::Success);
-        assert_eq!(classify_auth_event("mfa.enrolled", None), LoginOutcome::Ignored);
-        assert_eq!(classify_auth_event("webhook.delivered", None), LoginOutcome::Ignored);
+        assert_eq!(
+            classify_auth_event("login.success", None),
+            LoginOutcome::Success
+        );
+        assert_eq!(
+            classify_auth_event("login.failed", None),
+            LoginOutcome::Failure
+        );
+        assert_eq!(
+            classify_auth_event("signin.blocked", None),
+            LoginOutcome::Failure
+        );
+        assert_eq!(
+            classify_auth_event("token.issued", None),
+            LoginOutcome::Success
+        );
+        assert_eq!(
+            classify_auth_event("mfa.enrolled", None),
+            LoginOutcome::Ignored
+        );
+        assert_eq!(
+            classify_auth_event("webhook.delivered", None),
+            LoginOutcome::Ignored
+        );
         assert_eq!(
             classify_auth_event("weird.event", Some(&json!({"success": false}))),
             LoginOutcome::Failure

@@ -50,7 +50,10 @@ async fn cross_tenant_access_is_denied_everywhere() {
             _ => unreachable!(),
         };
         common::assert_status(&response, StatusCode::NOT_FOUND);
-        assert_eq!(response.body["code"], "NOT_FOUND", "{path} must 404 for other tenants");
+        assert_eq!(
+            response.body["code"], "NOT_FOUND",
+            "{path} must 404 for other tenants"
+        );
     }
 
     // Mutations are equally denied.
@@ -96,13 +99,12 @@ async fn feeds_and_searches_are_owner_scoped() {
     assert_eq!(response.body["events"].as_array().unwrap().len(), 0);
 
     // Users who consented to Alice's client are visible to Alice only.
-    let client_id: (String,) = sqlx::query_as(
-        "SELECT client_id FROM applications WHERE owner_id = $1::uuid LIMIT 1",
-    )
-    .bind(&alice.id)
-    .fetch_one(&t.pool)
-    .await
-    .unwrap();
+    let client_id: (String,) =
+        sqlx::query_as("SELECT client_id FROM applications WHERE owner_id = $1::uuid LIMIT 1")
+            .bind(&alice.id)
+            .fetch_one(&t.pool)
+            .await
+            .unwrap();
     let consented_name = common::unique("consented");
     let consented_email = format!("{consented_name}@example.test");
     sqlx::query("INSERT INTO aceid_users (email, username) VALUES ($1, $2)")
@@ -111,27 +113,38 @@ async fn feeds_and_searches_are_owner_scoped() {
         .execute(&t.pool)
         .await
         .unwrap();
-    let consented: (String,) =
-        sqlx::query_as("SELECT id::text FROM aceid_users WHERE email = $1")
-            .bind(&consented_email)
-            .fetch_one(&t.pool)
-            .await
-            .unwrap();
-    sqlx::query(
-        "INSERT INTO aceid_consents (user_id, client_id) VALUES ($1::uuid, $2)",
-    )
-    .bind(&consented.0)
-    .bind(&client_id.0)
-    .execute(&t.pool)
-    .await
-    .unwrap();
+    let consented: (String,) = sqlx::query_as("SELECT id::text FROM aceid_users WHERE email = $1")
+        .bind(&consented_email)
+        .fetch_one(&t.pool)
+        .await
+        .unwrap();
+    sqlx::query("INSERT INTO aceid_consents (user_id, client_id) VALUES ($1::uuid, $2)")
+        .bind(&consented.0)
+        .bind(&client_id.0)
+        .execute(&t.pool)
+        .await
+        .unwrap();
 
-    let response = common::get(&t.app, &alice, &format!("/api/users/search?q={consented_name}")).await;
+    let response = common::get(
+        &t.app,
+        &alice,
+        &format!("/api/users/search?q={consented_name}"),
+    )
+    .await;
     let users = response.body["users"].as_array().unwrap();
-    assert_eq!(users.len(), 1, "Alice sees the user who consented to her app");
+    assert_eq!(
+        users.len(),
+        1,
+        "Alice sees the user who consented to her app"
+    );
     assert_eq!(users[0]["email"], json!(consented_email));
 
-    let response = common::get(&t.app, &mallory, &format!("/api/users/search?q={consented_name}")).await;
+    let response = common::get(
+        &t.app,
+        &mallory,
+        &format!("/api/users/search?q={consented_name}"),
+    )
+    .await;
     assert_eq!(
         response.body["users"].as_array().unwrap().len(),
         0,

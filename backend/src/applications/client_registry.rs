@@ -120,9 +120,15 @@ pub async fn sync_client_secret(
             .execute(&mut **tx)
             .await?;
             if secret.is_some() {
-                tracing::info!(client_id, "client secret mirrored into aceid_clients (plaintext sync)");
+                tracing::info!(
+                    client_id,
+                    "client secret mirrored into aceid_clients (plaintext sync)"
+                );
             } else {
-                tracing::info!(client_id, "client secret cleared in aceid_clients (credential revoked)");
+                tracing::info!(
+                    client_id,
+                    "client secret cleared in aceid_clients (credential revoked)"
+                );
             }
             Ok(SecretSyncOutcome::MirroredPlaintext)
         }

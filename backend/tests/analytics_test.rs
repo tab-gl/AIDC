@@ -38,7 +38,11 @@ async fn login_analytics_bucket_by_day_and_classify_events() {
     let body = &response.body;
     assert_eq!(body["days"], json!(7));
     assert_eq!(body["total"], json!(2), "two successful logins");
-    assert_eq!(body["failedAttempts"], json!(3), "login.failed x2 + token.invalid_grant");
+    assert_eq!(
+        body["failedAttempts"],
+        json!(3),
+        "login.failed x2 + token.invalid_grant"
+    );
     assert_eq!(body["uniqueUsers"], json!(3), "user-a, user-b, user-c");
 
     let items = body["items"].as_array().unwrap();

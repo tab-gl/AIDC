@@ -64,7 +64,10 @@ pub fn validate_logo_url(url: &str) -> Result<Option<String>, ApiError> {
         ));
     }
     if url.len() > 2000 {
-        return Err(ApiError::bad_request("INVALID_BRANDING", "Logo URL is too long."));
+        return Err(ApiError::bad_request(
+            "INVALID_BRANDING",
+            "Logo URL is too long.",
+        ));
     }
     Ok(Some(url.to_string()))
 }
@@ -122,7 +125,8 @@ pub async fn update_branding(
     let accent_color = validate_accent_color(accent_color)?;
 
     let mut tx = pool.begin().await?;
-    let app = crate::applications::require_owned_application_in_tx(&mut tx, owner_id, app_id).await?;
+    let app =
+        crate::applications::require_owned_application_in_tx(&mut tx, owner_id, app_id).await?;
     let client_id = app
         .client_id
         .clone()
@@ -194,7 +198,10 @@ mod tests {
         assert!(validate_logo_url("https://cdn.example.com/logo.png").is_ok());
         assert!(validate_logo_url("http://cdn.example.com/logo.png").is_err());
         assert!(validate_logo_url("javascript:alert(1)").is_err());
-        assert_eq!(validate_accent_color("#f97316").unwrap().as_deref(), Some("#F97316"));
+        assert_eq!(
+            validate_accent_color("#f97316").unwrap().as_deref(),
+            Some("#F97316")
+        );
         assert!(validate_accent_color("#12345").is_err());
         assert!(validate_accent_color("red").is_err());
     }

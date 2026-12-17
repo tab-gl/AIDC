@@ -71,7 +71,13 @@ pub async fn login(
     headers: HeaderMap,
     connect: Option<ConnectInfo<std::net::SocketAddr>>,
 ) -> Response {
-    if let Err(err) = rate_limit(&state, &headers, connect.map(|c| c.0), rate_limit::AUTH, "auth") {
+    if let Err(err) = rate_limit(
+        &state,
+        &headers,
+        connect.map(|c| c.0),
+        rate_limit::AUTH,
+        "auth",
+    ) {
         return err.into_response();
     }
 
@@ -133,7 +139,13 @@ pub async fn callback(
     headers: HeaderMap,
     connect: Option<ConnectInfo<std::net::SocketAddr>>,
 ) -> Response {
-    if let Err(err) = rate_limit(&state, &headers, connect.map(|c| c.0), rate_limit::AUTH, "auth") {
+    if let Err(err) = rate_limit(
+        &state,
+        &headers,
+        connect.map(|c| c.0),
+        rate_limit::AUTH,
+        "auth",
+    ) {
         return err.into_response();
     }
 
@@ -197,9 +209,7 @@ pub async fn callback(
     let developer_id = user.sub.clone();
     let profile = match load_developer(&state, &developer_id).await {
         Ok(Some(profile)) => profile,
-        Ok(None) => {
-            return fail("Ace ID account is not provisioned in this project".to_string())
-        }
+        Ok(None) => return fail("Ace ID account is not provisioned in this project".to_string()),
         Err(err) => return err.into_response(),
     };
 
@@ -265,7 +275,15 @@ async fn load_developer(
     if uuid::Uuid::parse_str(developer_id).is_err() {
         return Ok(None);
     }
-    let row = sqlx::query_as::<_, (Option<String>, Option<String>, Option<String>, Option<String>)>(
+    let row = sqlx::query_as::<
+        _,
+        (
+            Option<String>,
+            Option<String>,
+            Option<String>,
+            Option<String>,
+        ),
+    >(
         "SELECT email, username, display_name, avatar_url FROM aceid_users WHERE id = $1::uuid",
     )
     .bind(developer_id)
@@ -305,9 +323,7 @@ pub async fn logout(State(state): State<SharedState>, headers: HeaderMap) -> Res
     }
     let mut response = StatusCode::NO_CONTENT.into_response();
     for cookie in clear_response_cookies(&state) {
-        response
-            .headers_mut()
-            .append(SET_COOKIE.clone(), cookie);
+        response.headers_mut().append(SET_COOKIE.clone(), cookie);
     }
     response
 }

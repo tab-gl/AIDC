@@ -27,13 +27,25 @@ async fn session_lookup_rejects_forged_and_revoked_tokens() {
     let t = common::setup().await;
     let user = common::make_user(&t, &common::unique("dev") + "@example.test").await;
 
-    assert!(lookup_session(&t.pool, &user.session_token).await.unwrap().is_some());
-    assert!(lookup_session(&t.pool, "forged-token").await.unwrap().is_none());
+    assert!(lookup_session(&t.pool, &user.session_token)
+        .await
+        .unwrap()
+        .is_some());
+    assert!(lookup_session(&t.pool, "forged-token")
+        .await
+        .unwrap()
+        .is_none());
 
     // Revoking the session drops it immediately.
-    let session = lookup_session(&t.pool, &user.session_token).await.unwrap().unwrap();
+    let session = lookup_session(&t.pool, &user.session_token)
+        .await
+        .unwrap()
+        .unwrap();
     assert!(revoke_session(&t.pool, &session.id).await.unwrap());
-    assert!(lookup_session(&t.pool, &user.session_token).await.unwrap().is_none());
+    assert!(lookup_session(&t.pool, &user.session_token)
+        .await
+        .unwrap()
+        .is_none());
 
     // Expired sessions never resolve.
     let (token, _) = aidc_backend::auth::session::create_session(
@@ -54,10 +66,21 @@ async fn session_lookup_rejects_forged_and_revoked_tokens() {
 async fn mutations_require_a_valid_csrf_token() {
     let t = common::setup().await;
     let user = common::make_user(&t, &common::unique("dev") + "@example.test").await;
-    let cookie = format!("aidc_session={}; aidc_csrf={}", user.session_token, user.csrf_token);
+    let cookie = format!(
+        "aidc_session={}; aidc_csrf={}",
+        user.session_token, user.csrf_token
+    );
 
     // Missing header.
-    let response = common::post_raw(&t.app, Some(&cookie), None, None, "/api/applications", json!({"name": "x"})).await;
+    let response = common::post_raw(
+        &t.app,
+        Some(&cookie),
+        None,
+        None,
+        "/api/applications",
+        json!({"name": "x"}),
+    )
+    .await;
     common::assert_status(&response, StatusCode::FORBIDDEN);
     assert_eq!(response.body["code"], "CSRF_TOKEN");
 
@@ -121,7 +144,10 @@ async fn logout_is_idempotent_and_clears_cookies() {
     // First logout invalidates the session.
     let response = common::post_raw(
         &t.app,
-        Some(&format!("aidc_session={}; aidc_csrf={}", user.session_token, user.csrf_token)),
+        Some(&format!(
+            "aidc_session={}; aidc_csrf={}",
+            user.session_token, user.csrf_token
+        )),
         Some(&user.csrf_token),
         None,
         "/auth/logout",
@@ -135,8 +161,14 @@ async fn logout_is_idempotent_and_clears_cookies() {
         .iter()
         .map(|v| v.to_str().unwrap().to_string())
         .collect();
-    assert!(cookies.iter().any(|c| c.starts_with("aidc_session=;")), "{cookies:?}");
-    assert!(cookies.iter().any(|c| c.starts_with("aidc_csrf=;")), "{cookies:?}");
+    assert!(
+        cookies.iter().any(|c| c.starts_with("aidc_session=;")),
+        "{cookies:?}"
+    );
+    assert!(
+        cookies.iter().any(|c| c.starts_with("aidc_csrf=;")),
+        "{cookies:?}"
+    );
 
     // Session is gone afterwards.
     let me = common::get(&t.app, &user, "/api/me").await;
@@ -145,7 +177,10 @@ async fn logout_is_idempotent_and_clears_cookies() {
     // Second logout (stale cookies) still succeeds.
     let response = common::post_raw(
         &t.app,
-        Some(&format!("aidc_session={}; aidc_csrf={}", user.session_token, user.csrf_token)),
+        Some(&format!(
+            "aidc_session={}; aidc_csrf={}",
+            user.session_token, user.csrf_token
+        )),
         Some(&user.csrf_token),
         None,
         "/auth/logout",

@@ -36,20 +36,33 @@ async fn uptime_reports_aggregate_probe_history() {
     .await
     .unwrap();
 
-    let response = common::get(&t.app, &user, &format!("/api/applications/{app_id}/uptime?days=30")).await;
+    let response = common::get(
+        &t.app,
+        &user,
+        &format!("/api/applications/{app_id}/uptime?days=30"),
+    )
+    .await;
     common::assert_status(&response, StatusCode::OK);
     let report = &response.body;
     assert_eq!(report["days"], json!(30));
     assert_eq!(report["summary"]["total_checks"], json!(3));
     assert_eq!(report["summary"]["successful_checks"], json!(2));
-    assert_eq!(report["summary"]["status"], "degraded", "latest check failed");
+    assert_eq!(
+        report["summary"]["status"], "degraded",
+        "latest check failed"
+    );
     let pct = report["summary"]["uptime_percent"].as_f64().unwrap();
     assert!((pct - 66.67).abs() < 0.01, "got {pct}");
     assert!(report["latest"]["success"] == json!(false));
     assert!(report["daily"].as_array().unwrap().len() >= 1);
 
     // The human activity feed excludes probe noise.
-    let response = common::get(&t.app, &user, &format!("/api/applications/{app_id}/activity?limit=50")).await;
+    let response = common::get(
+        &t.app,
+        &user,
+        &format!("/api/applications/{app_id}/activity?limit=50"),
+    )
+    .await;
     for event in response.body["events"].as_array().unwrap() {
         assert_ne!(event["event_type"], "uptime.check");
     }
@@ -63,14 +76,24 @@ async fn uptime_reports_aggregate_probe_history() {
     .execute(&t.pool)
     .await
     .unwrap();
-    let response = common::get(&t.app, &user, &format!("/api/applications/{app_id}/uptime?days=7")).await;
+    let response = common::get(
+        &t.app,
+        &user,
+        &format!("/api/applications/{app_id}/uptime?days=7"),
+    )
+    .await;
     assert_eq!(response.body["summary"]["status"], "operational");
     assert_eq!(response.body["summary"]["total_checks"], json!(4));
 
     // An app with no history reports no_data.
     let empty = common::create_app(&t, &user, "No Checks App").await;
     let empty_id = empty["id"].as_str().unwrap();
-    let response = common::get(&t.app, &user, &format!("/api/applications/{empty_id}/uptime?days=7")).await;
+    let response = common::get(
+        &t.app,
+        &user,
+        &format!("/api/applications/{empty_id}/uptime?days=7"),
+    )
+    .await;
     assert_eq!(response.body["summary"]["status"], "no_data");
     assert_eq!(response.body["summary"]["uptime_percent"], json!(null));
 }
@@ -105,7 +128,10 @@ async fn uptime_checks_reject_ssrf_targets() {
         )
         .await;
         assert_eq!(response.status, StatusCode::BAD_REQUEST, "for {origin}");
-        assert_eq!(response.body["code"], "PROBE_TARGET_BLOCKED", "for {origin}");
+        assert_eq!(
+            response.body["code"], "PROBE_TARGET_BLOCKED",
+            "for {origin}"
+        );
     }
 }
 
@@ -182,18 +208,33 @@ async fn sessions_endpoint_filters_by_status() {
     .await
     .unwrap();
 
-    let response = common::get(&t.app, &user, &format!("/api/applications/{app_id}/sessions?status=active")).await;
+    let response = common::get(
+        &t.app,
+        &user,
+        &format!("/api/applications/{app_id}/sessions?status=active"),
+    )
+    .await;
     let sessions = response.body["sessions"].as_array().unwrap();
     assert_eq!(sessions.len(), 1);
     assert_eq!(sessions[0]["status"], "active");
     assert_eq!(sessions[0]["user_agent"], "TestBrowser/1.0");
     assert_eq!(sessions[0]["email"], json!(end_user_email));
 
-    let response = common::get(&t.app, &user, &format!("/api/applications/{app_id}/sessions?status=revoked")).await;
+    let response = common::get(
+        &t.app,
+        &user,
+        &format!("/api/applications/{app_id}/sessions?status=revoked"),
+    )
+    .await;
     let sessions = response.body["sessions"].as_array().unwrap();
     assert_eq!(sessions.len(), 1);
     assert_eq!(sessions[0]["status"], "revoked");
 
-    let response = common::get(&t.app, &user, &format!("/api/applications/{app_id}/sessions?status=all")).await;
+    let response = common::get(
+        &t.app,
+        &user,
+        &format!("/api/applications/{app_id}/sessions?status=all"),
+    )
+    .await;
     assert_eq!(response.body["sessions"].as_array().unwrap().len(), 2);
 }

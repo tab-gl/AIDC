@@ -56,7 +56,9 @@ impl ApiError {
     /// 500-level errors keep a generic client message; details go to the log only.
     pub fn internal(context: impl std::fmt::Display) -> Self {
         tracing::error!(error = %context, "internal error");
-        Self::Internal("The console couldn't reach Ace ID. Please try again in a moment.".to_string())
+        Self::Internal(
+            "The console couldn't reach Ace ID. Please try again in a moment.".to_string(),
+        )
     }
 
     fn status_and_code(&self) -> (StatusCode, &'static str) {
@@ -105,9 +107,7 @@ impl From<sqlx::Error> for ApiError {
                 "CONSTRAINT",
                 "The request violates a data constraint.".to_string(),
             ),
-            sqlx::Error::PoolTimedOut => {
-                Self::Internal("database pool exhausted".to_string())
-            }
+            sqlx::Error::PoolTimedOut => Self::Internal("database pool exhausted".to_string()),
             sqlx::Error::RowNotFound => Self::NotFound("NOT_FOUND", "Not found.".to_string()),
             _ => Self::Internal(err.to_string()),
         }

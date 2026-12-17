@@ -98,7 +98,13 @@ impl OidcClient {
             }
             let extra = if extra.is_empty() { None } else { Some(&extra) };
             return server
-                .authorization_url(redirect_uri, state, Some(nonce), Some(code_challenge), extra)
+                .authorization_url(
+                    redirect_uri,
+                    state,
+                    Some(nonce),
+                    Some(code_challenge),
+                    extra,
+                )
                 .await
                 .map_err(Into::into);
         }
@@ -163,10 +169,18 @@ impl OidcClient {
                     .form(&form)
                     .send()
                     .await
-                    .map_err(|e| ApiError::upstream("OIDC_TOKEN_UNREACHABLE", format!("token endpoint unreachable: {e}")))?;
+                    .map_err(|e| {
+                        ApiError::upstream(
+                            "OIDC_TOKEN_UNREACHABLE",
+                            format!("token endpoint unreachable: {e}"),
+                        )
+                    })?;
                 let status = resp.status();
                 let body: Value = resp.json().await.map_err(|e| {
-                    ApiError::upstream("OIDC_TOKEN_INVALID", format!("token response was not JSON: {e}"))
+                    ApiError::upstream(
+                        "OIDC_TOKEN_INVALID",
+                        format!("token response was not JSON: {e}"),
+                    )
                 })?;
                 if !status.is_success() {
                     let oauth_error = body

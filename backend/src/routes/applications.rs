@@ -47,10 +47,11 @@ pub async fn create(
         Ok(d) => d,
         Err(err) => return err.into_response(),
     };
-    let origin_url = match applications::validate_origin_url(input.origin_url.as_deref().unwrap_or("")) {
-        Ok(o) => o,
-        Err(err) => return err.into_response(),
-    };
+    let origin_url =
+        match applications::validate_origin_url(input.origin_url.as_deref().unwrap_or("")) {
+            Ok(o) => o,
+            Err(err) => return err.into_response(),
+        };
     let application_type = match input.application_type {
         Some(value) => {
             let value = value.trim().to_ascii_lowercase();
@@ -79,10 +80,11 @@ pub async fn create(
     )
     .await;
     match created {
-        Ok(application) => {
-            (axum::http::StatusCode::CREATED, Json(json!({ "application": application })))
-                .into_response()
-        }
+        Ok(application) => (
+            axum::http::StatusCode::CREATED,
+            Json(json!({ "application": application })),
+        )
+            .into_response(),
         Err(err) => err.into_response(),
     }
 }
@@ -163,19 +165,14 @@ pub async fn add_redirect_uri(
     Path(id): Path<String>,
     Json(input): Json<CreateRedirectUriRequest>,
 ) -> Response {
-    match applications::add_redirect_uri(
-        &state.pool,
-        &state.config,
-        owner(&ctx),
-        &id,
-        &input.uri,
-    )
-    .await
+    match applications::add_redirect_uri(&state.pool, &state.config, owner(&ctx), &id, &input.uri)
+        .await
     {
-        Ok(redirect_uri) => {
-            (axum::http::StatusCode::CREATED, Json(json!({ "redirect_uri": redirect_uri })))
-                .into_response()
-        }
+        Ok(redirect_uri) => (
+            axum::http::StatusCode::CREATED,
+            Json(json!({ "redirect_uri": redirect_uri })),
+        )
+            .into_response(),
         Err(err) => err.into_response(),
     }
 }
@@ -303,8 +300,14 @@ pub async fn revoke_credential(
     Extension(ctx): Extension<AuthContext>,
     Path((id, credential_id)): Path<(String, String)>,
 ) -> Response {
-    match credentials::revoke_credential(&state.pool, &state.config, owner(&ctx), &id, &credential_id)
-        .await
+    match credentials::revoke_credential(
+        &state.pool,
+        &state.config,
+        owner(&ctx),
+        &id,
+        &credential_id,
+    )
+    .await
     {
         Ok(revoked) => Json(json!({ "revoked": revoked })).into_response(),
         Err(err) => err.into_response(),

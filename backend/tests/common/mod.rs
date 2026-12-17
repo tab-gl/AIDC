@@ -137,7 +137,10 @@ pub async fn setup_with_issuer(issuer: &str) -> TestApp {
     for stmt in IDENTITY_STANDINS.split(';') {
         let stmt = stmt.trim();
         if !stmt.is_empty() {
-            sqlx::query(stmt).execute(&pool).await.expect("identity stand-in DDL");
+            sqlx::query(stmt)
+                .execute(&pool)
+                .await
+                .expect("identity stand-in DDL");
         }
     }
     assert_scratch_database(&pool).await;
@@ -190,9 +193,10 @@ pub async fn seed_user(pool: &PgPool, email: &str) -> String {
 
 /// Create a console session for the user; returns (session_token, csrf_token).
 pub async fn seed_session(pool: &PgPool, user_id: &str) -> (String, String) {
-    let (token, session) = create_session(pool, user_id, Some("dev@example.test"), Some("Dev"), 3600)
-        .await
-        .unwrap();
+    let (token, session) =
+        create_session(pool, user_id, Some("dev@example.test"), Some("Dev"), 3600)
+            .await
+            .unwrap();
     (token, session.csrf_token)
 }
 
@@ -272,7 +276,13 @@ pub async fn get_unauthed(app: &Router, path: &str) -> TestResponse {
     send(app, req).await
 }
 
-fn mutation(app: &Router, user: &TestUser, method: Method, path: &str, body: Value) -> Request<Body> {
+fn mutation(
+    app: &Router,
+    user: &TestUser,
+    method: Method,
+    path: &str,
+    body: Value,
+) -> Request<Body> {
     let mut builder = Request::builder()
         .method(method)
         .uri(path)

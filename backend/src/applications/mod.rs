@@ -24,7 +24,10 @@ pub const ALLOWED_SCOPES: [&str; 4] = ["openid", "profile", "email", "offline_ac
 pub fn validate_name(name: &str) -> Result<String, ApiError> {
     let name = name.trim();
     if name.is_empty() {
-        return Err(ApiError::bad_request("INVALID_NAME", "Application name is required."));
+        return Err(ApiError::bad_request(
+            "INVALID_NAME",
+            "Application name is required.",
+        ));
     }
     if name.chars().count() > 100 {
         return Err(ApiError::bad_request(
@@ -82,7 +85,10 @@ pub fn validate_origin_url(origin: &str) -> Result<Option<String>, ApiError> {
         ));
     }
     if origin.len() > 2000 {
-        return Err(ApiError::bad_request("INVALID_ORIGIN", "Origin URL is too long."));
+        return Err(ApiError::bad_request(
+            "INVALID_ORIGIN",
+            "Origin URL is too long.",
+        ));
     }
     Ok(Some(url.origin().ascii_serialization()))
 }
@@ -171,7 +177,10 @@ pub fn validate_scopes(scopes: &[String]) -> Result<Vec<String>, ApiError> {
         if !ALLOWED_SCOPES.contains(&scope.as_str()) {
             return Err(ApiError::bad_request(
                 "INVALID_SCOPE",
-                format!("Unknown scope {scope:?}. Allowed: {}", ALLOWED_SCOPES.join(", ")),
+                format!(
+                    "Unknown scope {scope:?}. Allowed: {}",
+                    ALLOWED_SCOPES.join(", ")
+                ),
             ));
         }
         if !out.contains(&scope) {
@@ -202,7 +211,11 @@ pub fn generate_client_id(name: &str) -> String {
         .take(2)
         .collect::<Vec<_>>()
         .join("-");
-    let slug = if slug.is_empty() { "app".to_string() } else { slug };
+    let slug = if slug.is_empty() {
+        "app".to_string()
+    } else {
+        slug
+    };
     let suffix = {
         let mut bytes = [0u8; 4];
         rand::RngCore::fill_bytes(&mut rand::rngs::OsRng, &mut bytes);
@@ -244,7 +257,10 @@ fn parse_application_row(row: ApplicationRow) -> Application {
     }
 }
 
-pub async fn list_applications(pool: &PgPool, owner_id: &str) -> Result<Vec<Application>, ApiError> {
+pub async fn list_applications(
+    pool: &PgPool,
+    owner_id: &str,
+) -> Result<Vec<Application>, ApiError> {
     let rows = sqlx::query_as::<_, ApplicationRow>(
         &format!("SELECT {APPLICATION_COLUMNS} FROM applications WHERE owner_id = $1::uuid ORDER BY created_at DESC"),
     )
@@ -475,11 +491,12 @@ pub async fn delete_application(
     let app = require_owned_application_in_tx(&mut tx, owner_id, app_id).await?;
     let client_id = require_client_id_in(&app);
 
-    let deleted = sqlx::query("DELETE FROM applications WHERE id = $1::uuid AND owner_id = $2::uuid")
-        .bind(app_id)
-        .bind(owner_id)
-        .execute(&mut *tx)
-        .await?;
+    let deleted =
+        sqlx::query("DELETE FROM applications WHERE id = $1::uuid AND owner_id = $2::uuid")
+            .bind(app_id)
+            .bind(owner_id)
+            .execute(&mut *tx)
+            .await?;
     if deleted.rows_affected() == 1 {
         // ON DELETE RESTRICT on applications.client_id only guards rows that still
         // reference the client; the application row is gone, so the registration can
@@ -488,7 +505,11 @@ pub async fn delete_application(
             .bind(client_id)
             .execute(&mut *tx)
             .await?;
-        tracing::info!(app_id, client_id, "application and client registration deleted");
+        tracing::info!(
+            app_id,
+            client_id,
+            "application and client registration deleted"
+        );
     }
     tx.commit().await?;
     Ok(deleted.rows_affected() == 1)
@@ -533,7 +554,15 @@ pub async fn add_redirect_uri(
         ));
     }
 
-    let row = sqlx::query_as::<_, (String, String, String, Option<chrono::DateTime<chrono::Utc>>)>(
+    let row = sqlx::query_as::<
+        _,
+        (
+            String,
+            String,
+            String,
+            Option<chrono::DateTime<chrono::Utc>>,
+        ),
+    >(
         "INSERT INTO redirect_uris (application_id, uri) VALUES ($1::uuid, $2) \
          RETURNING id::text, application_id::text, uri, created_at",
     )
@@ -620,7 +649,11 @@ pub async fn remove_redirect_uri(
 // Scopes
 // ---------------------------------------------------------------------------
 
-pub async fn get_scopes(pool: &PgPool, owner_id: &str, app_id: &str) -> Result<Vec<String>, ApiError> {
+pub async fn get_scopes(
+    pool: &PgPool,
+    owner_id: &str,
+    app_id: &str,
+) -> Result<Vec<String>, ApiError> {
     let _app = require_owned_application(pool, owner_id, app_id).await?;
     scopes_sorted(pool, app_id).await
 }
@@ -703,11 +736,12 @@ async fn redirect_uris_in(
     tx: &mut Transaction<'_, Postgres>,
     app_id: &str,
 ) -> Result<Vec<String>, ApiError> {
-    let rows: Vec<(String,)> =
-        sqlx::query_as("SELECT uri FROM redirect_uris WHERE application_id = $1::uuid ORDER BY created_at")
-            .bind(app_id)
-            .fetch_all(&mut **tx)
-            .await?;
+    let rows: Vec<(String,)> = sqlx::query_as(
+        "SELECT uri FROM redirect_uris WHERE application_id = $1::uuid ORDER BY created_at",
+    )
+    .bind(app_id)
+    .fetch_all(&mut **tx)
+    .await?;
     Ok(rows.into_iter().map(|r| r.0).collect())
 }
 
@@ -715,11 +749,12 @@ async fn scopes_in(
     tx: &mut Transaction<'_, Postgres>,
     app_id: &str,
 ) -> Result<Vec<String>, ApiError> {
-    let rows: Vec<(String,)> =
-        sqlx::query_as("SELECT scope FROM application_scopes WHERE application_id = $1::uuid ORDER BY scope")
-            .bind(app_id)
-            .fetch_all(&mut **tx)
-            .await?;
+    let rows: Vec<(String,)> = sqlx::query_as(
+        "SELECT scope FROM application_scopes WHERE application_id = $1::uuid ORDER BY scope",
+    )
+    .bind(app_id)
+    .fetch_all(&mut **tx)
+    .await?;
     Ok(rows.into_iter().map(|r| r.0).collect())
 }
 
@@ -728,16 +763,25 @@ pub(crate) async fn branding_display_name(
     tx: &mut Transaction<'_, Postgres>,
     app_id: &str,
 ) -> Result<Option<String>, ApiError> {
-    let row: Option<(Option<String>,)> =
-        sqlx::query_as("SELECT display_name FROM application_branding WHERE application_id = $1::uuid")
-            .bind(app_id)
-            .fetch_optional(&mut **tx)
-            .await?;
+    let row: Option<(Option<String>,)> = sqlx::query_as(
+        "SELECT display_name FROM application_branding WHERE application_id = $1::uuid",
+    )
+    .bind(app_id)
+    .fetch_optional(&mut **tx)
+    .await?;
     Ok(row.flatten().and_then(|r| r.0))
 }
 
 async fn redirect_uris_sorted(pool: &PgPool, app_id: &str) -> Result<Vec<RedirectUri>, ApiError> {
-    let rows = sqlx::query_as::<_, (String, String, String, Option<chrono::DateTime<chrono::Utc>>)>(
+    let rows = sqlx::query_as::<
+        _,
+        (
+            String,
+            String,
+            String,
+            Option<chrono::DateTime<chrono::Utc>>,
+        ),
+    >(
         "SELECT id::text, application_id::text, uri, created_at FROM redirect_uris \
          WHERE application_id = $1::uuid ORDER BY created_at",
     )
@@ -756,11 +800,12 @@ async fn redirect_uris_sorted(pool: &PgPool, app_id: &str) -> Result<Vec<Redirec
 }
 
 async fn scopes_sorted(pool: &PgPool, app_id: &str) -> Result<Vec<String>, ApiError> {
-    let rows: Vec<(String,)> =
-        sqlx::query_as("SELECT scope FROM application_scopes WHERE application_id = $1::uuid ORDER BY scope")
-            .bind(app_id)
-            .fetch_all(pool)
-            .await?;
+    let rows: Vec<(String,)> = sqlx::query_as(
+        "SELECT scope FROM application_scopes WHERE application_id = $1::uuid ORDER BY scope",
+    )
+    .bind(app_id)
+    .fetch_all(pool)
+    .await?;
     Ok(rows.into_iter().map(|r| r.0).collect())
 }
 
@@ -789,7 +834,9 @@ mod tests {
     #[test]
     fn origin_validation() {
         assert_eq!(
-            validate_origin_url("https://example.com/").unwrap().as_deref(),
+            validate_origin_url("https://example.com/")
+                .unwrap()
+                .as_deref(),
             Some("https://example.com")
         );
         assert_eq!(validate_origin_url("").unwrap(), None);
@@ -800,7 +847,11 @@ mod tests {
 
     #[test]
     fn scope_validation_requires_openid() {
-        let scopes = vec!["profile".to_string(), "openid".to_string(), "profile".to_string()];
+        let scopes = vec![
+            "profile".to_string(),
+            "openid".to_string(),
+            "profile".to_string(),
+        ];
         let out = validate_scopes(&scopes).unwrap();
         assert_eq!(out, vec!["profile".to_string(), "openid".to_string()]);
         assert!(validate_scopes(&["profile".to_string()]).is_err());

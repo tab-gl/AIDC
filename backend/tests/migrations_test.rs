@@ -10,7 +10,9 @@ async fn migrations_apply_and_are_idempotent() {
     let t = common::setup().await;
 
     // Running the full migration set again must be a clean no-op.
-    run_migrations(&t.pool).await.expect("second run is idempotent");
+    run_migrations(&t.pool)
+        .await
+        .expect("second run is idempotent");
 
     let (tables,): (i64,) = sqlx::query_as(
         "SELECT count(*) FROM information_schema.tables WHERE table_schema='public' \
@@ -79,11 +81,12 @@ async fn ownership_constraints_are_enforced() {
     .await
     .unwrap();
     assert_eq!(client_row.rows_affected(), 1);
-    let client_id: (String,) = sqlx::query_as("SELECT client_id FROM aceid_clients WHERE owner_id = $1::uuid")
-        .bind(&owner)
-        .fetch_one(&t.pool)
-        .await
-        .unwrap();
+    let client_id: (String,) =
+        sqlx::query_as("SELECT client_id FROM aceid_clients WHERE owner_id = $1::uuid")
+            .bind(&owner)
+            .fetch_one(&t.pool)
+            .await
+            .unwrap();
     sqlx::query("INSERT INTO applications (name, client_id, owner_id) VALUES ('x', $1, $2::uuid)")
         .bind(&client_id.0)
         .bind(&owner)

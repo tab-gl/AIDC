@@ -64,7 +64,8 @@ pub async fn create_session(
             Option<String>,
             String,
             chrono::DateTime<chrono::Utc>,
-    ),>(
+        ),
+    >(
         r#"
         INSERT INTO sessions (token_hash, developer_id, email, name, csrf_token, expires_at)
         VALUES ($1, $2::uuid, $3, $4, $5, $6)
@@ -98,7 +99,10 @@ pub async fn create_session(
 
 /// Look up a live session by its raw cookie token. Expired sessions are treated as
 /// absent (and cleaned up opportunistically).
-pub async fn lookup_session(pool: &PgPool, token: &str) -> Result<Option<ConsoleSession>, ApiError> {
+pub async fn lookup_session(
+    pool: &PgPool,
+    token: &str,
+) -> Result<Option<ConsoleSession>, ApiError> {
     if token.is_empty() || token.len() > 256 {
         return Ok(None);
     }

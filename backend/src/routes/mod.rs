@@ -33,13 +33,20 @@ use crate::state::SharedState;
 
 /// Global per-IP request budget. Stricter budgets for sign-in and uptime checks
 /// are enforced inside those handlers.
-async fn global_rate_limit(State(state): State<SharedState>, request: Request, next: Next) -> Response {
+async fn global_rate_limit(
+    State(state): State<SharedState>,
+    request: Request,
+    next: Next,
+) -> Response {
     let connect = request
         .extensions()
         .get::<ConnectInfo<SocketAddr>>()
         .map(|ConnectInfo(addr)| *addr);
     let ip = client_ip(request.headers(), connect, state.config.trust_proxy);
-    if state.rate_limiter.check(&format!("global:{ip}"), rate_limit::GLOBAL) {
+    if state
+        .rate_limiter
+        .check(&format!("global:{ip}"), rate_limit::GLOBAL)
+    {
         next.run(request).await
     } else {
         ApiError::too_many_requests(
@@ -55,17 +62,17 @@ pub fn router(state: SharedState) -> Router {
     // CSRF check can bind the token to the server-side session record.
     let api = Router::new()
         .route("/me", get(auth::me))
-        .route("/applications", get(applications::list).post(applications::create))
+        .route(
+            "/applications",
+            get(applications::list).post(applications::create),
+        )
         .route(
             "/applications/{id}",
             get(applications::get)
                 .patch(applications::update)
                 .delete(applications::remove),
         )
-        .route(
-            "/applications/{id}/activity",
-            get(applications::activity),
-        )
+        .route("/applications/{id}/activity", get(applications::activity))
         .route(
             "/applications/{id}/redirect-uris",
             get(applications::redirect_uris).post(applications::add_redirect_uri),
@@ -137,7 +144,10 @@ pub fn router(state: SharedState) -> Router {
             Method::DELETE,
             Method::OPTIONS,
         ])
-        .allow_headers([header::CONTENT_TYPE, HeaderName::from_static("x-csrf-token")])
+        .allow_headers([
+            header::CONTENT_TYPE,
+            HeaderName::from_static("x-csrf-token"),
+        ])
         .expose_headers([HeaderName::from_static("x-request-id")])
         .max_age(Duration::from_secs(600));
 

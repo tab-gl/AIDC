@@ -81,7 +81,8 @@ pub async fn rotate_credential(
     app_id: &str,
 ) -> Result<AppCredential, ApiError> {
     let mut tx = pool.begin().await?;
-    let app = crate::applications::require_owned_application_in_tx(&mut tx, owner_id, app_id).await?;
+    let app =
+        crate::applications::require_owned_application_in_tx(&mut tx, owner_id, app_id).await?;
     let client_id = app
         .client_id
         .clone()
@@ -138,7 +139,8 @@ pub async fn revoke_credential(
     credential_id: &str,
 ) -> Result<bool, ApiError> {
     let mut tx = pool.begin().await?;
-    let app = crate::applications::require_owned_application_in_tx(&mut tx, owner_id, app_id).await?;
+    let app =
+        crate::applications::require_owned_application_in_tx(&mut tx, owner_id, app_id).await?;
 
     let updated = sqlx::query(
         "UPDATE application_credentials SET revoked_at = now() \
@@ -153,7 +155,13 @@ pub async fn revoke_credential(
     if revoked {
         // A revoked live credential clears any mirrored registry secret.
         if let Some(client_id) = app.client_id.as_deref() {
-            client_registry::sync_client_secret(&mut tx, client_id, None, config.client_secret_sync).await?;
+            client_registry::sync_client_secret(
+                &mut tx,
+                client_id,
+                None,
+                config.client_secret_sync,
+            )
+            .await?;
         }
         crate::activity::record(
             &mut tx,

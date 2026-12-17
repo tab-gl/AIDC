@@ -170,7 +170,10 @@ async fn resolve_and_validate(
     };
 
     // IP literal: validate directly, no DNS.
-    if let Ok(ip) = host.trim_matches(|c| c == '[' || c == ']').parse::<IpAddr>() {
+    if let Ok(ip) = host
+        .trim_matches(|c| c == '[' || c == ']')
+        .parse::<IpAddr>()
+    {
         if !accepts(ip) {
             return Err(blocked());
         }
@@ -180,7 +183,10 @@ async fn resolve_and_validate(
     let resolved: Vec<IpAddr> = tokio::net::lookup_host((host, port))
         .await
         .map_err(|_| {
-            ApiError::bad_request("PROBE_DNS_FAILURE", "Probe target hostname could not be resolved.")
+            ApiError::bad_request(
+                "PROBE_DNS_FAILURE",
+                "Probe target hostname could not be resolved.",
+            )
         })?
         .map(|addr| addr.ip())
         .collect();
@@ -263,7 +269,10 @@ pub async fn run_probe(target: &ProbeTarget) -> Result<UptimeCheck, ApiError> {
             metadata.insert("error".into(), json!(reason));
         }
     }
-    metadata.insert("duration_ms".into(), json!(started.elapsed().as_millis() as u64));
+    metadata.insert(
+        "duration_ms".into(),
+        json!(started.elapsed().as_millis() as u64),
+    );
 
     Ok(UptimeCheck {
         success,
@@ -306,11 +315,13 @@ pub async fn uptime_report(
     } else {
         None
     };
-    let latest = rows.first().map(|(success, created_at, metadata)| UptimeCheck {
-        success: *success,
-        created_at: *created_at,
-        metadata: metadata.clone(),
-    });
+    let latest = rows
+        .first()
+        .map(|(success, created_at, metadata)| UptimeCheck {
+            success: *success,
+            created_at: *created_at,
+            metadata: metadata.clone(),
+        });
     let status = match &latest {
         None => "no_data",
         Some(check) if check.success => "operational",
@@ -374,10 +385,7 @@ pub async fn run_application_check(
         app_id,
         UPTIME_EVENT_TYPE,
         check.success,
-        check
-            .metadata
-            .clone()
-            .unwrap_or_else(|| json!({})),
+        check.metadata.clone().unwrap_or_else(|| json!({})),
     )
     .await?;
     Ok(Some(check))
@@ -429,7 +437,10 @@ pub async fn app_sessions(
     .bind(limit)
     .fetch_all(pool)
     .await?;
-    Ok(rows.into_iter().map(crate::analytics::map_session).collect())
+    Ok(rows
+        .into_iter()
+        .map(crate::analytics::map_session)
+        .collect())
 }
 
 #[cfg(test)]
@@ -467,7 +478,13 @@ mod tests {
 
     #[test]
     fn public_addresses_pass() {
-        for addr in ["1.1.1.1", "8.8.8.8", "93.184.216.34", "172.15.0.1", "172.32.0.1"] {
+        for addr in [
+            "1.1.1.1",
+            "8.8.8.8",
+            "93.184.216.34",
+            "172.15.0.1",
+            "172.32.0.1",
+        ] {
             assert!(is_public_ip(ip(addr)), "{addr} must pass");
         }
     }
@@ -496,16 +513,24 @@ mod tests {
     #[tokio::test]
     async fn probe_target_rejects_non_https_and_blocked_hosts() {
         assert!(validate_probe_target("ftp://example.com").await.is_err());
-        assert!(validate_probe_target("https://user:pass@example.com").await.is_err());
+        assert!(validate_probe_target("https://user:pass@example.com")
+            .await
+            .is_err());
         assert!(validate_probe_target("http://example.com").await.is_err());
         // Literal blocked IPs short-circuit without DNS.
         assert!(validate_probe_target("https://127.0.0.1/x").await.is_err());
-        assert!(validate_probe_target("https://169.254.169.254/latest").await.is_err());
+        assert!(validate_probe_target("https://169.254.169.254/latest")
+            .await
+            .is_err());
         assert!(validate_probe_target("https://10.0.0.8/x").await.is_err());
         assert!(validate_probe_target("https://[::1]/x").await.is_err());
-        assert!(validate_probe_target("https://[::ffff:127.0.0.1]/x").await.is_err());
+        assert!(validate_probe_target("https://[::ffff:127.0.0.1]/x")
+            .await
+            .is_err());
         // Plain-http loopback stays available for local development.
-        let dev = validate_probe_target("http://127.0.0.1:5173/health").await.unwrap();
+        let dev = validate_probe_target("http://127.0.0.1:5173/health")
+            .await
+            .unwrap();
         assert_eq!(dev.port, 5173);
         assert!(validate_probe_target("http://10.0.0.8/x").await.is_err());
     }

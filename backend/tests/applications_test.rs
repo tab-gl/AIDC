@@ -45,12 +45,13 @@ async fn application_lifecycle_and_subresources() {
     .await;
     common::assert_status(&response, StatusCode::OK);
     assert_eq!(response.body["application"]["name"], "Renamed App");
-    let (client_uri, application_type): (Option<String>, String) =
-        sqlx::query_as("SELECT client_uri, application_type FROM aceid_clients WHERE client_id = $1")
-            .bind(&client_id)
-            .fetch_one(&t.pool)
-            .await
-            .unwrap();
+    let (client_uri, application_type): (Option<String>, String) = sqlx::query_as(
+        "SELECT client_uri, application_type FROM aceid_clients WHERE client_id = $1",
+    )
+    .bind(&client_id)
+    .fetch_one(&t.pool)
+    .await
+    .unwrap();
     assert_eq!(client_uri.as_deref(), Some("https://renamed.example.test"));
     assert_eq!(application_type, "native");
 
@@ -63,10 +64,21 @@ async fn application_lifecycle_and_subresources() {
     )
     .await;
     common::assert_status(&response, StatusCode::CREATED);
-    let uri_id = response.body["redirect_uri"]["id"].as_str().unwrap().to_string();
+    let uri_id = response.body["redirect_uri"]["id"]
+        .as_str()
+        .unwrap()
+        .to_string();
 
-    let response = common::get(&t.app, &user, &format!("/api/applications/{app_id}/redirect-uris")).await;
-    assert_eq!(response.body["redirect_uris"][0]["uri"], "https://app.example.test/callback");
+    let response = common::get(
+        &t.app,
+        &user,
+        &format!("/api/applications/{app_id}/redirect-uris"),
+    )
+    .await;
+    assert_eq!(
+        response.body["redirect_uris"][0]["uri"],
+        "https://app.example.test/callback"
+    );
     let uris: Vec<String> = sqlx::query_as::<_, (Vec<String>,)>(
         "SELECT redirect_uris FROM aceid_clients WHERE client_id = $1",
     )
@@ -84,13 +96,12 @@ async fn application_lifecycle_and_subresources() {
     )
     .await;
     assert_eq!(response.body["deleted"], json!(true));
-    let uris: (Vec<String>,) = sqlx::query_as(
-        "SELECT redirect_uris FROM aceid_clients WHERE client_id = $1",
-    )
-    .bind(&client_id)
-    .fetch_one(&t.pool)
-    .await
-    .unwrap();
+    let uris: (Vec<String>,) =
+        sqlx::query_as("SELECT redirect_uris FROM aceid_clients WHERE client_id = $1")
+            .bind(&client_id)
+            .fetch_one(&t.pool)
+            .await
+            .unwrap();
     assert!(uris.0.is_empty());
 
     // Scopes.
@@ -102,11 +113,12 @@ async fn application_lifecycle_and_subresources() {
     )
     .await;
     assert_eq!(response.body["scopes"], json!(["openid", "profile"]));
-    let scopes: (Vec<String>,) = sqlx::query_as("SELECT scopes FROM aceid_clients WHERE client_id = $1")
-        .bind(&client_id)
-        .fetch_one(&t.pool)
-        .await
-        .unwrap();
+    let scopes: (Vec<String>,) =
+        sqlx::query_as("SELECT scopes FROM aceid_clients WHERE client_id = $1")
+            .bind(&client_id)
+            .fetch_one(&t.pool)
+            .await
+            .unwrap();
     assert_eq!(scopes.0, vec!["openid".to_string(), "profile".to_string()]);
 
     let response = common::put(
@@ -146,10 +158,22 @@ async fn application_lifecycle_and_subresources() {
         json!({}),
     )
     .await;
-    let first_secret = response.body["credential"]["secret"].as_str().unwrap().to_string();
+    let first_secret = response.body["credential"]["secret"]
+        .as_str()
+        .unwrap()
+        .to_string();
     assert!(first_secret.starts_with("aidcs_"));
-    assert_eq!(response.body["credential"]["secret_prefix"].as_str().unwrap().len(), 18);
-    let first_id = response.body["credential"]["id"].as_str().unwrap().to_string();
+    assert_eq!(
+        response.body["credential"]["secret_prefix"]
+            .as_str()
+            .unwrap()
+            .len(),
+        18
+    );
+    let first_id = response.body["credential"]["id"]
+        .as_str()
+        .unwrap()
+        .to_string();
 
     let response = common::post(
         &t.app,
@@ -158,11 +182,19 @@ async fn application_lifecycle_and_subresources() {
         json!({}),
     )
     .await;
-    let second_id = response.body["credential"]["id"].as_str().unwrap().to_string();
+    let second_id = response.body["credential"]["id"]
+        .as_str()
+        .unwrap()
+        .to_string();
     assert_ne!(first_id, second_id);
 
     // Listing shows no secret material and reports revocation state.
-    let response = common::get(&t.app, &user, &format!("/api/applications/{app_id}/credentials")).await;
+    let response = common::get(
+        &t.app,
+        &user,
+        &format!("/api/applications/{app_id}/credentials"),
+    )
+    .await;
     let credentials = response.body["credentials"].as_array().unwrap();
     assert_eq!(credentials.len(), 2);
     for credential in credentials {
@@ -183,7 +215,11 @@ async fn application_lifecycle_and_subresources() {
         &format!("/api/applications/{app_id}/credentials/{second_id}"),
     )
     .await;
-    assert_eq!(response.body["revoked"], json!(false), "revocation is idempotent");
+    assert_eq!(
+        response.body["revoked"],
+        json!(false),
+        "revocation is idempotent"
+    );
 
     // Secret hashes are stored, never raw secrets.
     let hashes: Vec<(String,)> = sqlx::query_as(
@@ -200,7 +236,12 @@ async fn application_lifecycle_and_subresources() {
     }
 
     // Activity feed records the lifecycle without uptime noise.
-    let response = common::get(&t.app, &user, &format!("/api/applications/{app_id}/activity?limit=50")).await;
+    let response = common::get(
+        &t.app,
+        &user,
+        &format!("/api/applications/{app_id}/activity?limit=50"),
+    )
+    .await;
     let events: Vec<&str> = response.body["events"]
         .as_array()
         .unwrap()
@@ -226,7 +267,10 @@ async fn application_lifecycle_and_subresources() {
     .fetch_one(&t.pool)
     .await
     .unwrap();
-    assert_eq!(clients, 0, "client registration must be removed with the app");
+    assert_eq!(
+        clients, 0,
+        "client registration must be removed with the app"
+    );
     assert_eq!(apps, 0);
 }
 
@@ -269,7 +313,13 @@ async fn create_validates_input_and_enforces_the_application_limit() {
         .await;
         common::assert_status(&response, StatusCode::CREATED);
     }
-    let response = common::post(&t.app, &user, "/api/applications", json!({"name": "One too many"})).await;
+    let response = common::post(
+        &t.app,
+        &user,
+        "/api/applications",
+        json!({"name": "One too many"}),
+    )
+    .await;
     common::assert_status(&response, StatusCode::CONFLICT);
     assert_eq!(response.body["code"], "APPLICATION_LIMIT_REACHED");
 }

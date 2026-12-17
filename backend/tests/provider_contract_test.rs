@@ -23,7 +23,10 @@ async fn ace_id_discovery_advertises_the_contract_the_backend_uses() {
         .build()
         .unwrap();
     let doc: Value = client
-        .get(format!("{}/.well-known/openid-configuration", issuer().trim_end_matches('/')))
+        .get(format!(
+            "{}/.well-known/openid-configuration",
+            issuer().trim_end_matches('/')
+        ))
         .send()
         .await
         .expect("issuer discovery must be reachable")
@@ -49,7 +52,10 @@ async fn ace_id_discovery_advertises_the_contract_the_backend_uses() {
         .iter()
         .any(|v| v == "RS256"));
     for endpoint in ["authorization_endpoint", "token_endpoint", "jwks_uri"] {
-        assert!(doc[endpoint].is_string(), "discovery must advertise {endpoint}");
+        assert!(
+            doc[endpoint].is_string(),
+            "discovery must advertise {endpoint}"
+        );
     }
     // The console's logout clears local cookies first, then may follow this.
     assert!(doc["end_session_endpoint"].is_string());
@@ -67,7 +73,10 @@ async fn ace_id_discovery_advertises_the_contract_the_backend_uses() {
     assert!(!keys.is_empty());
     for key in keys {
         let kty = key["kty"].as_str().unwrap_or("");
-        assert!(kty == "RSA" || kty == "EC" || kty == "OKP", "unexpected key type {kty}");
+        assert!(
+            kty == "RSA" || kty == "EC" || kty == "OKP",
+            "unexpected key type {kty}"
+        );
     }
 }
 
@@ -86,9 +95,18 @@ async fn login_redirects_to_the_issuer_with_pkce_and_state() {
     let response = t.app.clone().oneshot(req).await.unwrap();
 
     assert_eq!(response.status(), StatusCode::SEE_OTHER);
-    let location = response.headers().get(header::LOCATION).unwrap().to_str().unwrap().to_string();
+    let location = response
+        .headers()
+        .get(header::LOCATION)
+        .unwrap()
+        .to_str()
+        .unwrap()
+        .to_string();
     let url = url::Url::parse(&location).unwrap();
-    assert_eq!(url.origin().ascii_serialization(), issuer().trim_end_matches('/'));
+    assert_eq!(
+        url.origin().ascii_serialization(),
+        issuer().trim_end_matches('/')
+    );
     let params: std::collections::HashMap<_, _> = url.query_pairs().into_owned().collect();
     assert_eq!(params["response_type"], "code");
     assert_eq!(params["client_id"], "aidc-test");
