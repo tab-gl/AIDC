@@ -1,0 +1,35 @@
+# Generates backend/Cargo.lock and commits it to the triggering branch when it
+# is missing or out of date. Cargo's registry is only reachable from GitHub
+# Actions in this development setup, so this workflow is how the lockfile is
+# produced and kept fresh. It never touches the default branch.
+
+name: Cargo lockfile
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  lockfile:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Generate lockfile
+        working-directory: backend
+        run: cargo generate-lockfile
+      - name: Commit if changed
+        run: |
+          if git diff --quiet -- backend/Cargo.lock; then
+            echo "Cargo.lock already up to date"
+          else
+            git config user.name "aidc-ci"
+            git config user.email "aidc-ci@users.noreply.github.com"
+            git add backend/Cargo.lock
+            git commit -m "chore: update backend/Cargo.lock"
+            git push origin HEAD:${{ github.ref_name }}
+          fi

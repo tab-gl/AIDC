@@ -1,0 +1,79 @@
+[package]
+name = "aidc-backend"
+version = "0.3.0"
+edition = "2021"
+rust-version = "1.75"
+description = "AIDC backend: Axum API for the Ace Identity Developer Console (auth via Ace ID, data in PostgreSQL)."
+license = "MIT"
+publish = false
+
+[lib]
+name = "aidc_backend"
+path = "src/lib.rs"
+
+[[bin]]
+name = "aidc-backend"
+path = "src/main.rs"
+
+[dependencies]
+# HTTP routing + async runtime
+axum = { version = "0.8", features = ["json", "query", "tokio", "http1"] }
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "signal", "net", "time"] }
+tower = "0.5"
+tower-http = { version = "0.6", features = [
+    "trace",
+    "cors",
+    "timeout",
+    "catch-panic",
+    "request-id",
+    "set-header",
+] }
+
+# Serialization
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+# Database (PostgreSQL via Supabase). Runtime-checked queries; integration tests
+# exercise every statement against a real PostgreSQL server.
+sqlx = { version = "0.8", default-features = false, features = [
+    "runtime-tokio-rustls",
+    "postgres",
+    "macros",
+    "migrate",
+    "chrono",
+    "uuid",
+    "json",
+] }
+
+# Ace ID OIDC integration: the official Rust SDK (Authorization Code + PKCE,
+# JWKS-backed ID token verification, sealed payloads).
+ace-id = "0.2.6"
+
+# HTTP client used for SSRF-hardened uptime checks.
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls"] }
+
+# Validation and encoding primitives
+url = "2"
+sha2 = "0.10"
+subtle = "2"
+base64 = "0.22"
+hex = "0.4"
+rand = "0.8"
+uuid = { version = "1", features = ["v4", "serde"] }
+chrono = { version = "0.4", features = ["serde"] }
+
+# Errors and structured logging
+thiserror = "2"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "json"] }
+
+[dev-dependencies]
+tower = { version = "0.5", features = ["util"] }
+http-body-util = "0.1"
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "net", "time", "io-util"] }
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = true
