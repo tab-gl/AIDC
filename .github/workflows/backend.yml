@@ -1,8 +1,11 @@
 # GitHub Actions: Rust backend checks.
 #
 # Rust tooling is not available inside the Arena development sandbox, so this
-# workflow is the authoritative build. Job logs are mirrored into PR comments
-# and artifacts so results are readable even without the Actions log host.
+# workflow is the authoritative build. It runs every gate even when an earlier
+# one fails (maximum signal per run), auto-commits `cargo fmt` fixes and the
+# generated Cargo.lock back to the PR branch, and mirrors failure logs into a PR
+# comment because the Actions log host is not reachable from the authoring
+# environment.
 
 name: Backend
 
@@ -13,55 +16,17 @@ on:
       - ".github/workflows/backend.yml"
   workflow_dispatch:
 
+permissions:
+  contents: write
+  pull-requests: write
+
 env:
   CARGO_TERM_COLOR: never
 
 jobs:
-  lint:
-    name: fmt + clippy
+  checks:
+    name: fmt · clippy · test · audit
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        shell: bash
-        working-directory: backend
-    steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          components: rustfmt, clippy
-      - uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: backend
-      - name: cargo fmt
-        run: cargo fmt --check 2>&1 | tee fmt.log
-      - name: cargo clippy
-        run: cargo clippy --all-targets --all-features -- -D warnings 2>&1 | tee clippy.log
-      - name: Report lint failures
-        if: failure()
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          {
-            echo "### Backend lint failure — run ${GITHUB_RUN_ID} (\`fmt\` / \`clippy\`)"
-            echo '```'
-            (cat fmt.log clippy.log 2>/dev/null || true) | tail -c 60000
-            echo '```'
-          } > digest.md
-          gh pr comment "${{ github.event.pull_request.number }}" --body-file digest.md || true
-      - name: Upload logs
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: lint-logs
-          path: |
-            backend/fmt.log
-            backend/clippy.log
-          if-no-files-found: ignore
-
-  test:
-    name: cargo test (PostgreSQL)
-    runs-on: ubuntu-latest
-    needs: lint
     defaults:
       run:
         shell: bash
@@ -84,67 +49,89 @@ jobs:
       AIDC_TEST_DATABASE_URL: postgres://aidc:aidc@127.0.0.1:5432/aidc_test
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
       - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: backend
-      - name: cargo test
-        run: cargo test --all-features 2>&1 | tee test.log
-      - name: Report test failures
-        if: failure()
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          {
-            echo "### Backend test failure — run ${GITHUB_RUN_ID} (\`cargo test\`)"
-            echo '```'
-            (tail -c 60000 test.log 2>/dev/null || true)
-            echo '```'
-          } > digest.md
-          gh pr comment "${{ github.event.pull_request.number }}" --body-file digest.md || true
-      - name: Upload logs and lockfile
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: test-logs
-          path: |
-            backend/test.log
-            backend/Cargo.lock
-          if-no-files-found: ignore
 
-  audit:
-    name: security audit
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        shell: bash
-        working-directory: backend
-    steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-      - name: Ensure lockfile
-        run: cargo generate-lockfile 2>&1 | tee genlock.log
+      - name: Generate lockfile
+        run: cargo generate-lockfile 2>&1 | tee genlock.log || touch .genlock-failed
+
+      - name: cargo fmt (auto-fix)
+        run: |
+          cargo fmt || true
+          if [ "${{ github.event_name }}" = "pull_request" ] && ! git diff --quiet; then
+            git config user.name "aidc-ci"
+            git config user.email "aidc-ci@users.noreply.github.com"
+            git add -A Cargo.lock src tests Cargo.toml 2>/dev/null || true
+            git commit -m "style: cargo fmt + lockfile (automated)" || true
+            git push origin HEAD:${{ github.event.pull_request.head.ref }} || true
+          fi
+
+      - name: cargo fmt --check
+        run: cargo fmt --check 2>&1 | tee fmt.log || touch .fmt-failed
+      - name: cargo clippy
+        run: cargo clippy --all-targets --all-features -- -D warnings 2>&1 | tee clippy.log || touch .clippy-failed
+      - name: cargo test
+        run: cargo test --all-features 2>&1 | tee test.log || touch .test-failed
+
       - uses: taiki-e/install-action@v2
+        if: always()
         with:
           tool: cargo-audit
+
       - name: cargo audit
-        run: cargo audit 2>&1 | tee audit.log
-      - name: Report audit failures
+        run: |
+          if [ -f .genlock-failed ]; then
+            echo "skipping audit: lockfile generation failed" | tee audit.log
+            touch .audit-failed
+          else
+            cargo audit 2>&1 | tee audit.log || touch .audit-failed
+          fi
+
+      - name: Verdict
+        id: verdict
+        run: |
+          failed=""
+          for f in .genlock-failed .fmt-failed .clippy-failed .test-failed .audit-failed; do
+            if [ -f "$f" ]; then failed="$failed ${f#.}"; fi
+          done
+          if [ -n "$failed" ]; then
+            echo "Failed stages:$failed"
+            exit 1
+          fi
+          echo "All backend checks passed."
+
+      - name: Report failures to PR
         if: failure()
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           {
-            echo "### Backend audit failure — run ${GITHUB_RUN_ID} (\`cargo audit\`)"
-            echo '```'
-            (cat genlock.log audit.log 2>/dev/null || true) | tail -c 60000
-            echo '```'
+            echo "### Backend CI failure — run ${GITHUB_RUN_ID}"
+            echo "Stages are listed in order; full logs below (clipped to the last part of each log)."
+            for f in genlock fmt clippy test audit; do
+              if [ -s "$f.log" ]; then
+                echo "<details><summary><code>$f</code></summary>"
+                echo '```'
+                tail -c 25000 "$f.log" || true
+                echo '```'
+                echo "</details>"
+              fi
+            done
           } > digest.md
           gh pr comment "${{ github.event.pull_request.number }}" --body-file digest.md || true
+
       - name: Upload logs
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: audit-logs
-          path: backend/*.log
+          name: backend-ci-logs
+          path: |
+            backend/*.log
+            backend/Cargo.lock
           if-no-files-found: ignore
