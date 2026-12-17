@@ -132,8 +132,7 @@ pub async fn setup() -> TestApp {
 /// provider-contract suite, which talks to the real deployment.
 pub async fn setup_with_issuer(issuer: &str) -> TestApp {
     let database_url = test_database_url();
-    let pool = aidc_backend::database::build_pool(&database_url)
-        .expect("test database pool");
+    let pool = aidc_backend::database::build_pool(&database_url).expect("test database pool");
 
     for stmt in IDENTITY_STANDINS.split(';') {
         let stmt = stmt.trim();

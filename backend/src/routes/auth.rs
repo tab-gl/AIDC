@@ -280,12 +280,10 @@ async fn load_developer(
     .bind(developer_id)
     .fetch_optional(&state.pool)
     .await?;
-    Ok(row.map(
-        |(email, username, display_name)| DeveloperProfile {
-            email,
-            name: display_name.or(username),
-        },
-    ))
+    Ok(row.map(|(email, username, display_name)| DeveloperProfile {
+        email,
+        name: display_name.or(username),
+    }))
 }
 
 /// `GET /api/me` — the current developer (401 is raised by `require_auth`).
