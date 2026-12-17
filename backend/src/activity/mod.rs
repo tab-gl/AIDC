@@ -88,6 +88,12 @@ pub async fn app_activity(
     app_id: &str,
     limit: i64,
 ) -> Result<Vec<ActivityEvent>, ApiError> {
+    // Ownership is checked first: a cross-tenant application id must be
+    // indistinguishable from a missing one (404, never an empty feed).
+    crate::applications::get_owned_application(pool, owner_id, app_id)
+        .await?
+        .ok_or_else(|| ApiError::not_found("NOT_FOUND", "Application not found."))?;
+
     let rows = sqlx::query_as::<_, ActivityRow>(
         r#"
         SELECT ev.id::text, ev.application_id::text, a.name, ev.event_type, ev.success, ev.metadata, ev.created_at
