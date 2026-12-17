@@ -18,7 +18,7 @@ COPY Cargo.lock* ./
 COPY migrations ./migrations
 RUN mkdir -p src \
     && touch src/lib.rs \
-    && printf 'fn main() {}\\n' > src/main.rs \
+    && printf 'fn main() {}\n' > src/main.rs \
     && cargo build --release --locked
 
 # Keep warmed dependency artifacts, but discard dummy package targets.
@@ -41,6 +41,6 @@ EXPOSE 8080
 # The app listens on AIDC_BIND_ADDR, else 0.0.0.0:$PORT (Reverhost assigns
 # PORT), else 0.0.0.0:8080. Liveness only; readiness (database) is /readyz.
 HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
-    CMD curl -fsS "http://127.0.0.1:${PORT:-8080}/healthz" || exit 1
+    CMD curl -fsS "http://127.0.0.1:\${PORT:-8080}/healthz" || exit 1
 
 ENTRYPOINT ["aidc-backend"]
