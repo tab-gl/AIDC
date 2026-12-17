@@ -1,17 +1,12 @@
 # GitHub Actions: Rust backend checks.
 #
 # Rust tooling is not available inside the Arena development sandbox, so this
-# workflow is the authoritative build: every job below actually runs, and the
-# results are read back from the Actions logs.
+# workflow is the authoritative build. Job logs are mirrored into PR comments
+# and artifacts so results are readable even without the Actions log host.
 
 name: Backend
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - "backend/**"
-      - ".github/workflows/backend.yml"
   pull_request:
     paths:
       - "backend/**"
@@ -19,7 +14,7 @@ on:
   workflow_dispatch:
 
 env:
-  CARGO_TERM_COLOR: always
+  CARGO_TERM_COLOR: never
 
 jobs:
   lint:
@@ -27,6 +22,7 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
+        shell: bash
         working-directory: backend
     steps:
       - uses: actions/checkout@v4
@@ -37,9 +33,30 @@ jobs:
         with:
           workspaces: backend
       - name: cargo fmt
-        run: cargo fmt --check
+        run: cargo fmt --check 2>&1 | tee fmt.log
       - name: cargo clippy
-        run: cargo clippy --all-targets --all-features -- -D warnings
+        run: cargo clippy --all-targets --all-features -- -D warnings 2>&1 | tee clippy.log
+      - name: Report lint failures
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          {
+            echo "### Backend lint failure — run ${GITHUB_RUN_ID} (\`fmt\` / \`clippy\`)"
+            echo '```'
+            (cat fmt.log clippy.log 2>/dev/null || true) | tail -c 60000
+            echo '```'
+          } > digest.md
+          gh pr comment "${{ github.event.pull_request.number }}" --body-file digest.md || true
+      - name: Upload logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lint-logs
+          path: |
+            backend/fmt.log
+            backend/clippy.log
+          if-no-files-found: ignore
 
   test:
     name: cargo test (PostgreSQL)
@@ -47,6 +64,7 @@ jobs:
     needs: lint
     defaults:
       run:
+        shell: bash
         working-directory: backend
     services:
       postgres:
@@ -71,13 +89,27 @@ jobs:
         with:
           workspaces: backend
       - name: cargo test
-        run: cargo test --all-features
-      - name: Upload generated Cargo.lock
+        run: cargo test --all-features 2>&1 | tee test.log
+      - name: Report test failures
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          {
+            echo "### Backend test failure — run ${GITHUB_RUN_ID} (\`cargo test\`)"
+            echo '```'
+            (tail -c 60000 test.log 2>/dev/null || true)
+            echo '```'
+          } > digest.md
+          gh pr comment "${{ github.event.pull_request.number }}" --body-file digest.md || true
+      - name: Upload logs and lockfile
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: cargo-lockfile
-          path: backend/Cargo.lock
+          name: test-logs
+          path: |
+            backend/test.log
+            backend/Cargo.lock
           if-no-files-found: ignore
 
   audit:
@@ -85,14 +117,34 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
+        shell: bash
         working-directory: backend
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
       - name: Ensure lockfile
-        run: cargo generate-lockfile
+        run: cargo generate-lockfile 2>&1 | tee genlock.log
       - uses: taiki-e/install-action@v2
         with:
           tool: cargo-audit
       - name: cargo audit
-        run: cargo audit
+        run: cargo audit 2>&1 | tee audit.log
+      - name: Report audit failures
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          {
+            echo "### Backend audit failure — run ${GITHUB_RUN_ID} (\`cargo audit\`)"
+            echo '```'
+            (cat genlock.log audit.log 2>/dev/null || true) | tail -c 60000
+            echo '```'
+          } > digest.md
+          gh pr comment "${{ github.event.pull_request.number }}" --body-file digest.md || true
+      - name: Upload logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: audit-logs
+          path: backend/*.log
+          if-no-files-found: ignore
