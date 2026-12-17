@@ -233,7 +233,9 @@ pub async fn check_uptime(
     );
     let key = format!("uptime:{}:{}", owner(&ctx), ip);
     let policy = Policy {
-        capacity: 3.0,
+        // Bucket size equals the per-minute budget so the documented limit is
+        // what callers actually experience.
+        capacity: (state.config.uptime_rate_limit_per_minute as f64).max(1.0),
         per_minute: state.config.uptime_rate_limit_per_minute as f64,
     };
     if !state.rate_limiter.check(&key, policy) {
