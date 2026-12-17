@@ -34,16 +34,22 @@ fn resolve_bind_addr(
     port_env: Option<String>,
 ) -> Result<SocketAddr, ConfigError> {
     if let Some(value) = explicit {
-        return value.trim().parse::<SocketAddr>().map_err(|e| ConfigError::Invalid {
-            name: "AIDC_BIND_ADDR",
-            reason: format!("not a valid socket address: {e}"),
-        });
+        return value
+            .trim()
+            .parse::<SocketAddr>()
+            .map_err(|e| ConfigError::Invalid {
+                name: "AIDC_BIND_ADDR",
+                reason: format!("not a valid socket address: {e}"),
+            });
     }
     if let Some(port) = port_env {
-        let port = port.trim().parse::<u16>().map_err(|e| ConfigError::Invalid {
-            name: "PORT",
-            reason: format!("not a valid port: {e}"),
-        })?;
+        let port = port
+            .trim()
+            .parse::<u16>()
+            .map_err(|e| ConfigError::Invalid {
+                name: "PORT",
+                reason: format!("not a valid port: {e}"),
+            })?;
         return Ok(SocketAddr::from(([0, 0, 0, 0], port)));
     }
     Ok(SocketAddr::from(([0, 0, 0, 0], 8080)))
