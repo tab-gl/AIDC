@@ -25,6 +25,7 @@ import { Overview } from "./views/Overview";
 import { Applications } from "./views/Applications";
 import { LoadingState } from "./ui/blocks";
 import { API_ORIGIN, api } from "./lib/api";
+import { AUTH_FAILURE_MESSAGE, consumeAuthFailure } from "./lib/authFailure";
 import { APPLICATION_LIMIT } from "./lib/limits";
 import { reconcileApplications } from "./lib/applications";
 import { haptic } from "./lib/haptics";
@@ -66,6 +67,9 @@ export function App() {
   const [user, setUser] = useState<User | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
   const [authError, setAuthError] = useState<string | null>(null);
+  // `/?auth=failed` is where the backend lands after a rejected callback. Read and clear it
+  // once, so the banner is a one-shot explanation rather than a permanent fixture.
+  const [authFailure] = useState<string | null>(() => (consumeAuthFailure() ? AUTH_FAILURE_MESSAGE : null));
   const [applications, setApplications] = useState<Application[]>([]);
   const [applicationsLoading, setApplicationsLoading] = useState(true);
   const [applicationsError, setApplicationsError] = useState<string | null>(null);
@@ -174,7 +178,36 @@ export function App() {
     return () => window.removeEventListener("keydown", onKey);
   }, [user]);
 
-  const signIn = () => window.location.assign(`${API_ORIGIN}/auth/login`);
+  /**
+   * Starts the Ace ID flow. The auth entry point is a redirect, so the navigation itself
+   * cannot report failure — a host that serves the bundle statically (or a proxy that does
+   * not route `/auth`) answers 404/200 and the user lands on a bare "Not found" page with
+   * no way back. Probe it first and explain the mismatch in the console instead.
+   */
+  const signIn = async () => {
+    const url = `${API_ORIGIN}/auth/login`;
+    try {
+      const probe = await fetch(url, { redirect: "manual", credentials: "include", headers: { Accept: "text/html" } });
+      // A redirected response is opaque to fetch; anything that is not a redirect is a
+      // host-side routing problem, not an Ace ID problem.
+      if (probe.type === "opaqueredirect") return window.location.assign(url);
+      if (probe.status === 404) {
+        setAuthError("This host is not routing /auth to the AIDC backend (404 Not found). Serve the console with `node server.mjs` — or the platform's /auth proxy — and point AIDC_BACKEND_URL at the running backend, then reload.");
+        return;
+      }
+      if (probe.status >= 500) {
+        setAuthError(`The AIDC backend answered ${probe.status} when sign-in started. Check that AIDC_BACKEND_URL points at a running backend, then try again.`);
+        return;
+      }
+      if (probe.status === 200) {
+        setAuthError("This host served a static page for /auth/login instead of redirecting to Ace ID. Enable the /auth proxy to the AIDC backend, then reload.");
+        return;
+      }
+      window.location.assign(url);
+    } catch {
+      setAuthError("The console could not reach the AIDC backend to start sign-in. Check the network and AIDC_BACKEND_URL, then try again.");
+    }
+  };
   const signOut = async () => {
     if (logoutBusy) return;
     setLogoutBusy(true);
@@ -314,7 +347,7 @@ export function App() {
       <Button label="Continue with Ace ID" variant="primary" onClick={signIn} />
     </VStack>
   </Center>);
-  if (!user) return frame(<Landing onSignIn={signIn} />);
+  if (!user) return frame(<Landing onSignIn={signIn} failure={authFailure} />);
 
   const page = (() => {
     switch (route) {

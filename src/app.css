@@ -351,7 +351,7 @@ m3e-theme { display: contents; }
 .search-results button { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; border: 0; border-radius: 12px; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .search-results button.is-active { background: color-mix(in srgb, var(--color-text-primary) 8%, transparent); }
 .search-results small, .search-empty { color: var(--color-text-secondary); }
-.search-empty { padding: 12px; }
+.search-empty { grid-column: 1 / -1; margin: 0; padding: 12px; }
 @keyframes search-fill { from { clip-path: inset(0 0 calc(100% - 40px) calc(100% - 40px) round 20px); opacity: 0.6; } to { clip-path: inset(0 0 0 0 round 20px); opacity: 1; } }
 @keyframes search-list { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
 @media (max-width: 760px) {
@@ -577,11 +577,60 @@ m3e-theme { display: contents; }
   }
 }
 
-/* React Bits Branched Menu inherits AIDC theme tokens and Figtree. */
-.branched-menu { font-family: var(--font-family-body); }
-.branched-menu button:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 3px; border-radius: 6px; }
-
 /* Names the open application-drawer section under the tab bar, so the current tab reads as
    text on phones too, where the tab icons are the only glyphs. */
 .drawer-current-tab { margin: 0; font: 600 0.8125rem/1.2 var(--font-family-body); letter-spacing: 0.04em; text-transform: uppercase; color: var(--color-text-secondary); }
 .drawer-current-tab span { color: var(--color-text-primary); }
+
+/* ---------------------------------------------------------------------------
+   Componentry Alert (src/ui/Alert.tsx) — semantics from componentry.design, styled with
+   AIDC tokens so it does not pull a second design system into the bundle.
+   --------------------------------------------------------------------------- */
+.c9y-alert {
+  display: flex; align-items: flex-start; gap: 12px; width: 100%;
+  padding: 14px 16px; box-sizing: border-box;
+  border: 1px solid var(--color-border); border-left-width: 3px; border-radius: 14px;
+  background: color-mix(in srgb, var(--color-text-primary) 4%, transparent);
+  color: var(--color-text-primary);
+  font: 500 .9375rem/1.55 var(--font-family-body);
+}
+.c9y-alert-content { flex: 1; min-width: 0; }
+.c9y-alert-close {
+  flex: none; display: inline-grid; place-items: center; width: 28px; height: 28px; margin: -4px -6px 0 0;
+  padding: 0; border: 0; border-radius: 8px; background: transparent; color: var(--color-text-secondary);
+  cursor: pointer;
+}
+.c9y-alert-close:hover { background: color-mix(in srgb, var(--color-text-primary) 8%, transparent); color: var(--color-text-primary); }
+.c9y-alert-close:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+.c9y-alert-critical { border-left-color: var(--color-text-primary); }
+.c9y-alert-warning { border-left-color: var(--color-text-primary); }
+.c9y-alert-success, .c9y-alert-primary { border-left-color: var(--color-accent); }
+
+/* ReactBits Split Text: characters are inline blocks so the blur/translate never reflow. */
+.split-text-char { display: inline-block; will-change: transform, filter; }
+
+/* ReactBits Animated Grid: pure-CSS backdrop, no JavaScript frames. */
+.animated-grid {
+  --animated-grid-cell: 44px;
+  --animated-grid-duration: 30s;
+  --animated-grid-fade: 0px;
+  position: absolute; inset: 0; pointer-events: none; overflow: hidden;
+  background-image:
+    linear-gradient(to right, color-mix(in srgb, var(--color-text-primary) 9%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--color-text-primary) 9%, transparent) 1px, transparent 1px);
+  background-size: var(--animated-grid-cell) var(--animated-grid-cell);
+  animation: animated-grid-drift var(--animated-grid-duration) linear infinite;
+  -webkit-mask-image: radial-gradient(130% 115% at 50% 50%, #000 var(--animated-grid-fade), transparent 74%);
+  mask-image: radial-gradient(130% 115% at 50% 50%, #000 var(--animated-grid-fade), transparent 74%);
+}
+@keyframes animated-grid-drift {
+  from { background-position: 0 0, 0 0; }
+  to { background-position: var(--animated-grid-cell) var(--animated-grid-cell), var(--animated-grid-cell) var(--animated-grid-cell); }
+}
+.landing-hero-grid { z-index: 0; opacity: .5; -webkit-mask-image: radial-gradient(120% 100% at 16% 42%, #000 var(--animated-grid-fade), transparent 70%); mask-image: radial-gradient(120% 100% at 16% 42%, #000 var(--animated-grid-fade), transparent 70%); }
+.landing-cta-grid { z-index: 0; opacity: .3; border-radius: 24px; }
+.landing-failure { width: min(100% - clamp(40px, 8vw, 128px), 1440px); margin: 0 auto clamp(16px, 2vw, 28px); }
+
+/* Long lists paint off-screen rows only when they are close to the viewport. */
+.console-list, .drawer-section-list { content-visibility: auto; contain-intrinsic-size: auto 56px; }
+:root[data-reduce-motion="true"] .animated-grid { animation: none; }

@@ -120,6 +120,64 @@ describe("desktop shell", () => {
 });
 
 
+describe("sign-in entry point", () => {
+  function mockFetchForAuthProbe(probe: () => Promise<Response>) {
+    globalThis.fetch = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes("/api/me")) {
+        return new Response(JSON.stringify({ error: "Sign in to continue.", code: "AUTH_REQUIRED" }), { status: 401, headers: { "content-type": "application/json" } });
+      }
+      return probe();
+    }) as never;
+  }
+
+  it("leaves the user on the landing page when the host routes /auth to the backend", async () => {
+    setViewport(1280);
+    // A redirect is opaque to fetch, which is exactly what a correctly routed host returns.
+    mockFetchForAuthProbe(async () => ({ type: "opaqueredirect", status: 0 }) as unknown as Response);
+    render(<App />);
+    fireEvent.click(await screen.findByRole("button", { name: "Continue with Ace ID" }));
+    // Give the probe a chance to misreport; a working host must not raise the error screen.
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(screen.queryByText(/not routing \/auth/i)).toBeNull();
+    expect(screen.getByRole("button", { name: "Continue with Ace ID" })).toBeTruthy();
+  }, 20_000);
+
+  it("explains a host that answers 404 for /auth instead of dropping the user on a bare Not found page", async () => {
+    setViewport(1280);
+    mockFetchForAuthProbe(async () => new Response("Not found", { status: 404 }));
+    render(<App />);
+    fireEvent.click(await screen.findByRole("button", { name: "Continue with Ace ID" }));
+    expect(await screen.findByText(/not routing \/auth to the AIDC backend/i)).toBeTruthy();
+  }, 20_000);
+
+  it("reports an unreachable backend when sign-in starts", async () => {
+    setViewport(1280);
+    mockFetchForAuthProbe(async () => new Response("down", { status: 502 }));
+    render(<App />);
+    fireEvent.click(await screen.findByRole("button", { name: "Continue with Ace ID" }));
+    expect(await screen.findByText(/backend answered 502/i)).toBeTruthy();
+  }, 20_000);
+});
+
+describe("sign-in failure banner", () => {
+  it("explains the backend's ?auth=failed landing and clears the marker", async () => {
+    setViewport(1280);
+    window.history.replaceState(null, "", "/?auth=failed");
+    globalThis.fetch = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes("/api/me")) {
+        return new Response(JSON.stringify({ error: "Sign in to continue.", code: "AUTH_REQUIRED" }), { status: 401, headers: { "content-type": "application/json" } });
+      }
+      return json({});
+    }) as never;
+    render(<App />);
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toContain("could not complete the sign-in");
+    expect(window.location.search).toBe("");
+  }, 20_000);
+});
+
 describe("fixed application limit", () => {
   it("caps each Ace ID at seven applications without requesting a quota endpoint", async () => {
     setViewport(1280);

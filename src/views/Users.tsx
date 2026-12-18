@@ -64,8 +64,7 @@ export function Users() {
     return () => window.clearTimeout(timer);
   }, [query, applied, run]);
 
-  const filtered = users;
-  const summary = loading ? "Searching…" : `${filtered.length} ${filtered.length === 1 ? "user" : "users"}`;
+  const summary = loading ? "Searching…" : `${users.length} ${users.length === 1 ? "user" : "users"}`;
 
   return <VStack gap={5}>
     <PageHeader eyebrow="Audience" title="Users" description="Find identity users who have consented to an application you own. Results stay scoped to your tenant."
@@ -78,10 +77,10 @@ export function Users() {
         </HStack>
       </form>
       {error && <ErrorBanner title="Could not search users" message={error} onRetry={() => void run(query)} />}
-      {loading && !filtered.length
+      {loading && !users.length
         ? <LoadingState title="Loading authorized users" text="Fetching the latest results from Ace ID." />
-        : filtered.length
-          ? <VStack gap={0} aria-busy={loading || undefined} style={{ opacity: loading ? 0.72 : 1, transition: "opacity .18s ease" }}>{filtered.map((u) => {
+        : users.length
+          ? <VStack gap={0} aria-busy={loading || undefined} style={{ opacity: loading ? 0.72 : 1, transition: "opacity .18s ease" }}>{users.map((u) => {
             const name = u.display_name || u.username || "Unnamed user";
             const detail = [u.email || u.username || u.id, u.email_verified ? "Email verified" : "Email not verified", joinedLabel(u.created_at)].filter(Boolean).join(" · ");
             return <Item key={u.id} label={name} description={detail}

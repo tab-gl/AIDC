@@ -1,5 +1,24 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { api, request } from "./api";
+import { api, request, resolveApiOrigin } from "./api";
+
+describe("API origin resolution", () => {
+  it("stays same-origin unless a valid http(s) origin is configured", () => {
+    expect(resolveApiOrigin(undefined)).toBe("");
+    expect(resolveApiOrigin("   ")).toBe("");
+    expect(resolveApiOrigin("ftp://nope")).toBe("");
+    expect(resolveApiOrigin("https://user:pass@nope")).toBe("");
+    expect(resolveApiOrigin("https://nope.test/?x=1")).toBe("");
+    expect(resolveApiOrigin("https://api.console.ace-base.cc/")).toBe("https://api.console.ace-base.cc");
+  });
+
+  it("ignores a configured /api prefix so the base is not doubled into /api/api", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    expect(resolveApiOrigin("https://api.console.ace-base.cc/api")).toBe("https://api.console.ace-base.cc");
+    expect(resolveApiOrigin("https://api.console.ace-base.cc/api/")).toBe("https://api.console.ace-base.cc");
+    expect(warn).toHaveBeenCalled();
+    warn.mockRestore();
+  });
+});
 
 describe("API requests", () => {
   let events: EventTarget;

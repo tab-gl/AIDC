@@ -26,6 +26,12 @@ describe("Solar icon set", () => {
     expect(markup).not.toContain('role="img"');
   });
 
+  it("skips the glyph for an unknown name instead of throwing", () => {
+    // IconName is a compile-time contract, but shells reach this through casts.
+    const markup = renderToStaticMarkup(createElement(Icon, { name: "nope" as never }));
+    expect(markup).toBe("");
+  });
+
   it("exposes an accessible name when one is provided", () => {
     const markup = renderToStaticMarkup(createElement(Icon, { name: "gear", size: 22, label: "Settings", className: "sheet-row-caret" }));
     expect(markup).toContain("sheet-row-caret");

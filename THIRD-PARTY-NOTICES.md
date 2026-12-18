@@ -82,9 +82,46 @@ Saoudi Hakim (<https://github.com/saoudi-h/solar-icons>, MIT for the wrapper pac
 unmodified Outline and Bold styles. Licensed under the Creative Commons Attribution 4.0 International License
 (<https://creativecommons.org/licenses/by/4.0/>). Attribution: "Solar Icons by 480 Design".
 
+## Componentry Alert (`src/ui/Alert.tsx`)
+
+Upstream: <https://componentry.design/components/alert> by Dan Hedgecock and Phillip
+Sauerbeck (<https://github.com/crystal-ball/componentry>). Adapted to the console's tokens:
+the `role="alert"` container, the screen-reader-only title, the `mounted="visible"`
+unmount-on-deactivate behaviour and the `Alert.Close` affordance follow upstream, while the
+`C9Y-*` stylesheet is replaced by the AIDC palette and a Solar glyph.
+
+License: MIT.
+
+```
+MIT License
+
+Copyright (c) 2026 Dan Hedgecock, Phillip Sauerbeck
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
 ## Other adapted work
 
 `src/ui/PixelBlast.tsx` is a small canvas rebuild of the ReactBits Pixel Blast background
-(not a substantial copy of upstream code). `src/components/BranchedMenu.*` is adapted from
-the ReactBits Branched Menu. Both are used only as part of this application.
+(<https://reactbits.dev/backgrounds/pixel-blast>). `src/ui/SplitText.tsx` and
+`src/ui/motion.tsx`'s `BlurIn` follow ReactBits' Split Text and Blur In components, and
+`src/ui/AnimatedGrid.tsx` is a CSS rebuild of ReactBits' Animated Grid
+(<https://reactbits.dev/backgrounds/animated-grid>). None of these are substantial copies
+of upstream code; all are used only as part of this application.
 

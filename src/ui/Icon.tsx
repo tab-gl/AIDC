@@ -82,7 +82,10 @@ type IconProps = {
 
 /** Renders a Solar glyph (outline or bold) in the current text colour. */
 export function Icon({ name, size = 24, className, label, filled = false }: IconProps) {
-  const pair: GlyphPair = ICONS[name];
+  const pair = ICONS[name];
+  // `IconName` is a compile-time contract, but callers reach this through casts
+  // (`ROUTE_ICONS[id]`, `navIcon(id)`); an unknown name should skip the glyph, not crash.
+  if (!pair) return null;
   const Glyph = filled ? pair.bold : pair.outline;
   return (
     <Glyph

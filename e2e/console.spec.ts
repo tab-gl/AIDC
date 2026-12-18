@@ -350,7 +350,9 @@ test("phone shell floats the navigation and keeps settings behind the profile", 
   // Settings is not a destination any more, and the header no longer duplicates the account menu.
   await expect(nav.getByRole("button", { name: "Settings", exact: true })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Ace ID menu" })).toHaveCount(0);
-  await expect(nav.getByRole("button")).toHaveCount(5);
+  // Three destinations (Overview, Apps, Insights) plus the profile slot. Settings and the
+  // Insights tabs are reached from inside, not from the bar.
+  await expect(nav.getByRole("button")).toHaveCount(4);
   const analytics = nav.getByRole("button", { name: "Insights" });
   await analytics.click();
   await expect(analytics).toHaveAttribute("aria-current", "page");
@@ -374,7 +376,10 @@ test("floating navigation fits the narrowest phone", async ({ page }) => {
   await page.goto("/#analytics");
   const nav = page.getByRole("navigation", { name: "Primary" });
   await expect(nav).toBeVisible();
-  await expect(nav.getByRole("button", { name: "Analytics" })).toHaveAttribute("aria-current", "page");
+  // The bar exposes destinations, not the tabs inside Insights: `#analytics` is the Insights
+  // destination with its Analytics tab selected, so the destination is what reads as current.
+  await expect(nav.getByRole("button", { name: "Insights" })).toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("heading", { name: "Analytics", level: 1 })).toBeVisible();
   const widths = await page.evaluate(() => ({ viewport: document.documentElement.clientWidth, content: document.documentElement.scrollWidth }));
   expect(widths.content).toBeLessThanOrEqual(widths.viewport);
   const box = await nav.boundingBox();

@@ -3,7 +3,10 @@ import { Heading } from "@astryxdesign/core/Heading";
 import { HStack } from "@astryxdesign/core/HStack";
 import { Link } from "@astryxdesign/core/Link";
 import { Text } from "@astryxdesign/core/Text";
-import { Reveal, useSpotlight } from "../ui/motion";
+import { BlurIn, Reveal, useSpotlight } from "../ui/motion";
+import { Alert } from "../ui/Alert";
+import { AnimatedGrid } from "../ui/AnimatedGrid";
+import { SplitText } from "../ui/SplitText";
 import { PixelBlast } from "../ui/PixelBlast";
 import GlassSurface from "../ui/GlassSurface";
 
@@ -25,7 +28,7 @@ function Tile({ className, delay = 0, number, kicker, title, text, children }: T
   </Reveal>;
 }
 
-export function Landing({ onSignIn }: { onSignIn: () => void }) {
+export function Landing({ onSignIn, failure = null }: { onSignIn: () => void; failure?: string | null }) {
   return <div className="landing">
     <a
       className="skip-link"
@@ -66,16 +69,20 @@ export function Landing({ onSignIn }: { onSignIn: () => void }) {
       </GlassSurface>
     </header>
     <main className="landing-main" id="landing-main" tabIndex={-1}>
+      {failure && <div className="landing-failure">
+        <Alert color="critical" dismissible ariaTitle="Sign-in failed">{failure}</Alert>
+      </div>}
       <section className="landing-hero" aria-labelledby="landing-title">
+        <AnimatedGrid className="landing-hero-grid" cell={42} duration={30} fade={90} />
         <PixelBlast className="landing-hero-field" />
         <div className="landing-hero-copy">
           <Reveal><p className="landing-eyebrow"><span className="landing-eyebrow-dot" aria-hidden="true" /> The Ace Base @ Identity tools</p></Reveal>
           <Reveal delay={70}>
             <Heading level={1} type="display-1" id="landing-title" className="landing-hero-title">
-              Identity infrastructure.<br /><em>Without the noise.</em>
+              <SplitText text="Identity infrastructure." /><br /><em><SplitText text="Without the noise." delay={420} stagger={34} /></em>
             </Heading>
           </Reveal>
-          <Reveal delay={130}><Text color="secondary" className="landing-lede">One focused workspace for the apps connected to Ace ID. Configure clients, manage credentials, and understand authentication at a glance.</Text></Reveal>
+          <BlurIn delay={200}><Text color="secondary" className="landing-lede">One focused workspace for the apps connected to Ace ID. Configure clients, manage credentials, and understand authentication at a glance.</Text></BlurIn>
           <Reveal delay={190}><HStack gap={3} vAlign="center" wrap="wrap" className="landing-actions">
             <Button label="Continue with Ace ID" variant="primary" size="lg" onClick={onSignIn} />
             <Button label="Read the documentation" size="lg" href={DOCS_URL} />
@@ -102,7 +109,8 @@ export function Landing({ onSignIn }: { onSignIn: () => void }) {
           <Tile className="tile-wide" delay={120} number="04" kicker="Boundary" title="Ace ID handles identity. AIDC handles your apps." text="That split is deliberate: sign-in, security and passkeys stay with Ace ID." />
           <Reveal delay={90} className="bento-cell tile-full">
             <section className="landing-tile landing-cta" aria-labelledby="landing-cta-title">
-              <Heading level={2} type="display-2" id="landing-cta-title" className="landing-cta-title">Ship the app.<br /><em>Trust the identity layer.</em></Heading>
+              <AnimatedGrid className="landing-cta-grid" cell={34} duration={24} fade={48} />
+              <Heading level={2} type="display-2" id="landing-cta-title" className="landing-cta-title"><SplitText text="Ship the app." stagger={22} /><br /><em><SplitText text="Trust the identity layer." delay={240} stagger={22} /></em></Heading>
               <Button label="Enter the console" variant="primary" size="lg" onClick={onSignIn} />
             </section>
           </Reveal>
