@@ -32,10 +32,9 @@ pub struct OidcClient {
     issuer: String,
     client_id: String,
     confidential: Option<AidServerClient>,
-    http: reqwest::Client,
-    /// Token-endpoint client. Identical to `http` except that it never follows a redirect: the
-    /// code exchange carries the authorization code and the PKCE verifier, and reqwest preserves
-    /// the method and body across a 307/308. Discovery and JWKS keep the permissive client.
+    /// Token-endpoint client. Discovery and JWKS use their own permissive client; this one never
+    /// follows a redirect, because the code exchange carries the authorization code and the PKCE
+    /// verifier, and reqwest preserves the method and body across a 307/308.
     token_http: reqwest::Client,
     discovery: DiscoveryCache,
     jwks: JwksCache,
@@ -77,7 +76,6 @@ impl OidcClient {
             issuer,
             client_id,
             confidential,
-            http,
             token_http,
         }
     }
