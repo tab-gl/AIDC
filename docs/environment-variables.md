@@ -26,7 +26,7 @@ build-time `VITE_*` values and must never contain secrets.
 | `AIDC_AUTH_RATE_LIMIT_PER_MINUTE` | no | `20` | Per-IP budget for `/auth/*`. |
 | `AIDC_UPTIME_RATE_LIMIT_PER_MINUTE` | no | `10` | Per-IP budget for on-demand uptime checks. |
 | `AIDC_MAX_BODY_BYTES` | no | `65536` | Request size limit. |
-| `AIDC_CLIENT_SECRET_SYNC` | no | `record_only` | `record_only` keeps the `aidid_clients.client_secret` envelope untouched on credential rotation (see `docs/blockers.md`); `plaintext` stores the raw secret (development only). |
+| `AIDC_CLIENT_SECRET_SYNC` | no | `record_only` | `record_only` keeps the `aceid_clients.client_secret` envelope untouched on credential rotation (see `docs/blockers.md`); `plaintext` stores the raw secret (development only). |
 | `RUST_LOG` | no | `aidc_backend=info,tower_http=info` | Tracing filter. |
 
 ## Frontend (build time)

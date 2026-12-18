@@ -41,6 +41,15 @@ async fn ace_id_discovery_advertises_the_contract_the_backend_uses() {
         .unwrap()
         .iter()
         .any(|v| v == "S256"));
+    // The console runs as a public client whenever AIDC_OIDC_CLIENT_SECRET is unset, so the
+    // issuer must advertise `none`. If the aid-console registration drifts back to a
+    // confidential client, sign-in breaks at the token endpoint with no obvious cause; pinning
+    // it here turns that into a failing contract test instead of a reported outage.
+    assert!(doc["token_endpoint_auth_methods_supported"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|v| v == "none"));
     assert!(doc["grant_types_supported"]
         .as_array()
         .unwrap()

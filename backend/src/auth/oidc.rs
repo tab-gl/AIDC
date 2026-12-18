@@ -32,7 +32,10 @@ pub struct OidcClient {
     issuer: String,
     client_id: String,
     confidential: Option<AidServerClient>,
-    http: reqwest::Client,
+    /// Token-endpoint client. Discovery and JWKS use their own permissive client; this one never
+    /// follows a redirect, because the code exchange carries the authorization code and the PKCE
+    /// verifier, and reqwest preserves the method and body across a 307/308.
+    token_http: reqwest::Client,
     discovery: DiscoveryCache,
     jwks: JwksCache,
 }
@@ -41,6 +44,14 @@ impl OidcClient {
     pub fn new(issuer: String, client_id: String, client_secret: Option<String>) -> Self {
         let http = reqwest::Client::builder()
             .timeout(REQUEST_TIMEOUT)
+            .user_agent(concat!("aidc-backend/", env!("CARGO_PKG_VERSION")))
+            .build()
+            .expect("http client construction cannot fail with static options");
+        // The token request is the one request whose contents must never be replayed at a
+        // different location, so it gets a client that treats a redirect as an error.
+        let token_http = reqwest::Client::builder()
+            .timeout(REQUEST_TIMEOUT)
+            .redirect(reqwest::redirect::Policy::none())
             .user_agent(concat!("aidc-backend/", env!("CARGO_PKG_VERSION")))
             .build()
             .expect("http client construction cannot fail with static options");
@@ -65,7 +76,7 @@ impl OidcClient {
             issuer,
             client_id,
             confidential,
-            http,
+            token_http,
         }
     }
 
@@ -164,7 +175,7 @@ impl OidcClient {
                     ("client_id", &self.client_id),
                 ];
                 let resp = self
-                    .http
+                    .token_http
                     .post(&doc.token_endpoint)
                     .form(&form)
                     .send()
@@ -176,22 +187,36 @@ impl OidcClient {
                         )
                     })?;
                 let status = resp.status();
-                let body: Value = resp.json().await.map_err(|e| {
+                // Read the body once, then decide from the status. A rejected exchange is the
+                // common case and a provider error page is frequently not JSON at all, so parsing
+                // first would replace the real HTTP status and OAuth error code with a generic
+                // "was not JSON" and hide the actual cause of a failed sign-in.
+                let body = resp.text().await.map_err(|e| {
                     ApiError::upstream(
                         "OIDC_TOKEN_INVALID",
-                        format!("token response was not JSON: {e}"),
+                        format!("token response could not be read: {e}"),
                     )
                 })?;
                 if !status.is_success() {
-                    let oauth_error = body
-                        .get("error")
-                        .and_then(Value::as_str)
-                        .unwrap_or("unknown_error");
+                    let oauth_error = serde_json::from_str::<Value>(body.as_str())
+                        .ok()
+                        .and_then(|body| {
+                            body.get("error")
+                                .and_then(Value::as_str)
+                                .map(str::to_string)
+                        })
+                        .unwrap_or_else(|| "unknown_error".to_string());
                     return Err(ApiError::upstream(
                         "OIDC_TOKEN_REJECTED",
                         format!("token endpoint returned {status}: {oauth_error}"),
                     ));
                 }
+                let body: Value = serde_json::from_str(body.as_str()).map_err(|e| {
+                    ApiError::upstream(
+                        "OIDC_TOKEN_INVALID",
+                        format!("token response was not JSON: {e}"),
+                    )
+                })?;
                 let raw: Map<String, Value> = serde_json::from_value(body).map_err(|e| {
                     ApiError::upstream("OIDC_TOKEN_INVALID", format!("token response shape: {e}"))
                 })?;
