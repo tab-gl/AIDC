@@ -203,7 +203,9 @@ impl OidcClient {
                     let oauth_error = serde_json::from_str::<Value>(body.as_str())
                         .ok()
                         .and_then(|body| {
-                            body.get("error").and_then(Value::as_str).map(str::to_string)
+                            body.get("error")
+                                .and_then(Value::as_str)
+                                .map(str::to_string)
                         })
                         .unwrap_or_else(|| "unknown_error".to_string());
                     return Err(ApiError::upstream(
