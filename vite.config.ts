@@ -29,7 +29,17 @@ export default defineConfig({
           if (!id.includes("node_modules")) return;
           if (id.includes("react-dom") || id.includes("/react/") || id.includes("scheduler")) return "react";
           if (id.includes("@m3e/")) return "m3e";
-          if (id.includes("@astryxdesign/")) return "astryx";
+          if (id.includes("@astryxdesign/")) {
+            // These components are only reachable from lazy views (the application drawer,
+            // settings, the command palette). Left in the shared Astryx chunk they would be
+            // downloaded with the shell even though the user has not opened those views.
+            // (`Layout` is deliberately absent: its barrel re-exports Stack/Card, so giving it
+            // its own chunk would hoist shared primitives into the eager graph.)
+            const lazyOnly = ["CommandPalette", "AlertDialog", "Drawer", "MetadataList", "Code", "CodeBlock", "TextArea", "Selector", "Grid"];
+            const component = id.split("@astryxdesign/core/dist/")[1]?.split(/[\\/]/)[0];
+            if (component && lazyOnly.includes(component)) return `astryx-${component.toLowerCase()}`;
+            return "astryx";
+          }
           return "vendor";
         }
       }

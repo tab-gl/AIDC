@@ -53,11 +53,16 @@ export function Activity() {
   useEffect(() => { setAnalytics(null); setOperations(null); }, [days]);
   useEffect(() => { void load(); return () => { seq.current += 1; }; }, [load]);
 
+  // One searchable string per event, built when the dataset arrives rather than on every
+  // keystroke: stringifying every metadata object per row per render was the expensive half
+  // of filtering, and the list re-renders on each character typed.
+  const searchable = useMemo(() => events.map((e) => `${e.event_type} ${e.application_name || ""} ${JSON.stringify(e.metadata || {})}`.toLowerCase()), [events]);
   const filtered = useMemo(() => {
     const needle = search.trim().toLowerCase();
-    return events.filter((e) => (filter === "all" || (filter === "success" ? e.success : !e.success))
-      && `${e.event_type} ${e.application_name || ""} ${JSON.stringify(e.metadata || {})}`.toLowerCase().includes(needle));
-  }, [events, filter, search]);
+    if (!needle && filter === "all") return events;
+    return events.filter((e, index) => (filter === "all" || (filter === "success" ? e.success : !e.success))
+      && (!needle || Boolean(searchable[index]?.includes(needle))));
+  }, [events, filter, search, searchable]);
 
   return <VStack gap={5}>
     <PageHeader eyebrow="Observability" title="Activity" description="Real application events and login trends, scoped to applications you own."

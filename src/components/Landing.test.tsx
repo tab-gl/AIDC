@@ -28,6 +28,15 @@ describe("landing shell", () => {
     expect(container.querySelector(".glass-surface feImage")).toBeTruthy();
   });
 
+  it("explains a rejected sign-in callback instead of failing silently", () => {
+    render(<Landing onSignIn={vi.fn()} failure="Ace ID could not complete the sign-in." />);
+    const alert = screen.getByRole("alert");
+    expect(alert.textContent).toContain("Ace ID could not complete the sign-in.");
+    expect(alert.querySelector(".sr-only")?.textContent).toBe("Sign-in failed");
+    fireEvent.click(screen.getByRole("button", { name: "Dismiss alert" }));
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
   it("offers sign in and the documentation without leaving the page first", () => {
     const onSignIn = vi.fn();
     render(<Landing onSignIn={onSignIn} />);

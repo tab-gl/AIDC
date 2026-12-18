@@ -61,7 +61,7 @@ export function SearchField({ items, onSelect }: { items: SearchItem[]; onSelect
             aria-label="Search pages and applications"
             role="combobox"
             aria-expanded="true"
-            aria-controls={listId}
+            aria-controls={results.length ? listId : undefined}
             aria-activedescendant={results[index] ? `${listId}-option-${index}` : undefined}
             aria-autocomplete="list"
             autoComplete="off"
@@ -74,16 +74,20 @@ export function SearchField({ items, onSelect }: { items: SearchItem[]; onSelect
           <button type="button" className="search-close" aria-label="Close search" onClick={() => close(true)}>
             <Icon name="close" size={16} />
           </button>
-          <ul id={listId} className="search-results" role="listbox" aria-label="Search results">
-            {results.length ? results.map((item, i) => (
-              <li key={item.id} role="none">
-                <button type="button" role="option" id={`${listId}-option-${i}`} aria-selected={i === index} tabIndex={-1}
-                  className={i === index ? "is-active" : undefined} onMouseEnter={() => setIndex(i)} onClick={() => choose(item.id)}>
-                  <span>{item.label}</span>{item.hint && <small>{item.hint}</small>}
-                </button>
-              </li>
-            )) : <li className="search-empty" role="option" aria-selected="false" aria-disabled="true">No matches</li>}
-          </ul>
+          {/* The listbox only exists while it has options: a "no matches" message is a status,
+              not an option, and would otherwise be announced as a selectable item. */}
+          {results.length ? (
+            <ul id={listId} className="search-results" role="listbox" aria-label="Search results">
+              {results.map((item, i) => (
+                <li key={item.id} role="none">
+                  <button type="button" role="option" id={`${listId}-option-${i}`} aria-selected={i === index} tabIndex={-1}
+                    className={i === index ? "is-active" : undefined} onMouseEnter={() => setIndex(i)} onClick={() => choose(item.id)}>
+                    <span>{item.label}</span>{item.hint && <small>{item.hint}</small>}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : <p className="search-empty" role="status">No matches</p>}
         </div>
       )}
     </div>

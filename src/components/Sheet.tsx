@@ -23,7 +23,6 @@ const DISMISS_AFTER = 104;
  */
 export function Sheet({ open, title, description, onClose, children }: Props) {
   const panel = useRef<HTMLDivElement>(null);
-  const restoreFocus = useRef<HTMLElement | null>(null);
   // Parents pass an inline callback; keep the effect that owns focus and Escape stable.
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
@@ -68,7 +67,6 @@ export function Sheet({ open, title, description, onClose, children }: Props) {
   useEffect(() => {
     if (!open) return;
     const previous = document.activeElement as HTMLElement | null;
-    restoreFocus.current = previous;
     const onKey = (event: globalThis.KeyboardEvent) => { if (event.key === "Escape") onCloseRef.current(); };
     window.addEventListener("keydown", onKey);
     return () => {

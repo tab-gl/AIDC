@@ -7,14 +7,21 @@ import type { ActivityEvent, ApiError, Application, DiscoveryStatus, LoginAnalyt
  * a different scheme. An invalid value falls back to same-origin instead of shipping
  * requests — and credentials — somewhere unexpected.
  */
-function resolveApiOrigin(raw: string | undefined): string {
+export function resolveApiOrigin(raw: string | undefined): string {
   const value = (raw ?? "").trim();
   if (!value) return "";
   try {
     const url = new URL(value);
     if (url.protocol !== "https:" && url.protocol !== "http:") return "";
     if (url.username || url.password || url.search || url.hash) return "";
-    return (url.origin + url.pathname).replace(/\/+$/, "");
+    let path = url.pathname.replace(/\/+$/, "");
+    // `API_BASE` appends `/api`, so a configured `…/api` prefix would request `/api/api/…`
+    // and the backend would answer 404 "Not found". Treat it as the origin instead.
+    if (path === "/api") {
+      path = "";
+      if (import.meta.env.DEV) console.warn("VITE_AIDC_API_BASE_URL should be an origin, not an /api path; the prefix was ignored.");
+    }
+    return url.origin + path;
   } catch {
     return "";
   }
@@ -78,6 +85,9 @@ async function requestOnce<T>(path: string, options: RequestOptions = {}): Promi
       ...fetchOptions,
       headers,
       credentials: "include",
+      // Keeps the connection alive for the next call in the same tick and lets a request
+      // outlive a navigation (used by the logout POST on the way out).
+      keepalive: true,
       signal: controller.signal
     });
 
@@ -126,7 +136,7 @@ async function requestOnce<T>(path: string, options: RequestOptions = {}): Promi
 
 // Reads share a small request budget and retry transient server failures, so a burst of
 // parallel calls on page load does not surface as errors when the backend is momentarily busy.
-const MAX_IN_FLIGHT = 3;
+const MAX_IN_FLIGHT = 6;
 const RETRY_DELAYS_MS = [400, 1200];
 let inFlight = 0;
 const waiting: Array<() => void> = [];

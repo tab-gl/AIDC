@@ -70,6 +70,21 @@ The serverless proxy (`api/proxy.js`, `api/auth-proxy.js`, `lib/vercel-proxy.js`
 forwards `/api/*` and `/auth/*` to `AIDC_BACKEND_URL`, passing
 `X-Forwarded-For`; cookies stay first-party.
 
+### Docker / Reverhost alternative
+
+The root `Dockerfile` builds the frontend and runs `node server.mjs`, which serves
+`dist/` and proxies `/api` + `/auth` to `AIDC_BACKEND_URL`. This path needs no
+`vercel.json`, `api/*.js` or `lib/vercel-proxy.js`. Set `AIDC_BACKEND_URL` on the
+frontend service to the backend's bare HTTPS origin and leave
+`VITE_AIDC_API_BASE_URL` empty; the container health-checks `/healthz`. Static text
+assets and proxied JSON responses are gzipped on demand (hashed assets are compressed
+once per process and reused), which cuts the initial download by roughly 70%.
+
+`render.yaml` is the static-site fallback for hosts that cannot run the Node
+server. A static publish serves `dist/` only, so `/auth/login` and
+`/auth/callback` resolve to a 404 and the Ace ID redirect lands on "Not found"
+instead of a session cookie — do not use it for the console.
+
 ## 4. DNS (Cloudflare)
 
 - `console.ace-base.cc` → CNAME `cname.vercel-dns.com` (proxied)
